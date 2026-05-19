@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 7: Gillespie SSA · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html" class="active">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 7 / 13</div>
+<h1 data-zh="Gillespie 隨機模擬演算法" data-en="Gillespie Stochastic Simulation">Gillespie 隨機模擬演算法</h1>
+<p class="subtitle" data-lang="zh">當分子數很少時，「平均值」不再是真相——每一個分子的離散事件都決定命運。</p>
+<p class="subtitle" data-lang="en">When molecule counts are low, the mean is no longer the truth — each discrete event decides fate.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="動機" data-en="MOTIVATION">動機</div>
+<h2 data-zh="一、為什麼基因表達需要隨機模型？" data-en="I. Why Gene Expression Needs Stochastic Models">一、為什麼基因表達需要隨機模型？</h2>
+<div data-lang="zh">
+<p>一個典型 mRNA 在細胞內的數量是 <strong>個位數到數十</strong>。當你說「mRNA 濃度 = 5」時，下一個事件可能讓它變 4 或 6——這 ±20% 的相對變化在分子層面是巨大的「<strong>內在雜訊</strong>」。</p>
+<p>單細胞 mRNA-FISH 與單分子追蹤實驗已明確展示：<strong>基因表達是 bursty 的</strong>。基因會經歷「沉默期 → 突發轉錄一陣 mRNA → 再次沉默」的循環。ODE 完全錯失這個現象——它告訴你濃度平滑上升至穩態，但真實情況是離散爆發。</p>
+<p>1977 年 Daniel Gillespie 提出 <strong>Stochastic Simulation Algorithm (SSA)</strong>：精確模擬連續時間 Markov 過程的每一個事件。這成為單細胞建模的黃金標準。</p>
+</div>
+<div data-lang="en">
+<p>A typical mRNA in a cell exists in <strong>single-digit to tens</strong> of copies. Saying "mRNA concentration = 5" means the next event flips it to 4 or 6 — ±20% relative noise is huge "<strong>intrinsic noise</strong>" at the molecular level.</p>
+<p>Single-cell mRNA-FISH and live imaging show clearly: <strong>gene expression is bursty</strong>. Genes cycle between silent and burst phases. ODE misses this entirely — it predicts smooth approach to steady-state when the reality is discrete bursts.</p>
+<p>In 1977 Daniel Gillespie introduced the <strong>Stochastic Simulation Algorithm (SSA)</strong>: an exact simulator of continuous-time Markov processes, event by event. It is the gold standard for single-cell modeling.</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="演算法" data-en="ALGORITHM">演算法</div>
+<h2 data-zh="二、SSA 演算法步驟" data-en="II. The SSA Algorithm">二、SSA 演算法步驟</h2>
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4 data-zh="計算每個反應的傾向 (propensity)" data-en="Compute propensity of each reaction">計算每個反應的傾向</h4>
+<div data-lang="zh"><p>反應 j 的傾向 <code>aⱼ(x)</code> = 速率常數 × 反應物的「組合計數」。例：A + B → C 的 <code>a = k · n_A · n_B</code>；單分子降解 A → ∅ 的 <code>a = k · n_A</code>。</p></div>
+<div data-lang="en"><p>Propensity <code>aⱼ(x)</code> = rate × combinatorial count of reactants. For A + B → C: <code>a = k · n_A · n_B</code>; for A → ∅: <code>a = k · n_A</code>.</p></div>
+</div>
+<div class="workflow-step" data-step="2"><h4 data-zh="抽取下一事件等待時間" data-en="Draw the waiting time">抽取下一事件等待時間</h4>
+<div data-lang="zh"><p>令 <code>a₀ = Σⱼ aⱼ</code>。等待時間 <code>τ ~ Exponential(rate = a₀)</code>。<br>實作：<code>τ = −ln(u₁) / a₀</code>，u₁ ~ U(0,1)。</p></div>
+<div data-lang="en"><p>Let <code>a₀ = Σⱼ aⱼ</code>. Waiting time <code>τ ~ Exponential(rate = a₀)</code>.<br>Implementation: <code>τ = −ln(u₁) / a₀</code>, u₁ ~ U(0,1).</p></div>
+</div>
+<div class="workflow-step" data-step="3"><h4 data-zh="選擇哪一個反應發生" data-en="Select which reaction fires">選擇哪一個反應</h4>
+<div data-lang="zh"><p>反應 j 被選中的機率 = <code>aⱼ / a₀</code>。<br>實作：抽 u₂ ~ U(0,1)，找最小 j 使 Σ_{i≤j} aᵢ &gt; u₂·a₀。</p></div>
+<div data-lang="en"><p>Reaction j fires with probability <code>aⱼ / a₀</code>.<br>Implementation: u₂ ~ U(0,1); find smallest j with Σ_{i≤j} aᵢ &gt; u₂·a₀.</p></div>
+</div>
+<div class="workflow-step" data-step="4"><h4 data-zh="更新狀態與時間，回到 1" data-en="Update state and time, return to step 1">更新狀態與時間，回到 1</h4>
+<div data-lang="zh"><p><code>t += τ</code>，<code>x += νⱼ</code>（反應 j 的化學計量向量）。直到達到 t_max 或所有 aⱼ = 0。</p></div>
+<div data-lang="en"><p><code>t += τ</code>, <code>x += νⱼ</code> (stoichiometry of reaction j). Repeat until t_max or all aⱼ = 0.</p></div>
+</div>
+</div>
+<div class="callout tip"><span class="callout-icon">🔑</span><div>
+<span data-lang="zh"><strong>SSA 是「精確」的：</strong>它沒有近似——每一個事件、每一個時間步都嚴格遵守化學主方程 (CME) 的機率分布。代價是慢，因為它必須模擬每一個離散反應。Tau-leaping 是它的近似加速版本。</span>
+<span data-lang="en"><strong>SSA is "exact":</strong> no approximations — every event obeys the Chemical Master Equation. The cost is speed, because every discrete reaction must be simulated. Tau-leaping is its approximate accelerated cousin.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="三、基因表達 bursting 模擬器" data-en="III. Gene Expression Bursting Simulator">三、基因表達 bursting 模擬器</h2>
+<div data-lang="zh"><p>下方模擬「兩態基因」(two-state model)：基因在 OFF ↔ ON 之間切換，僅在 ON 時轉錄 mRNA，mRNA 又會被降解。當 <code>k_on</code> 與 <code>k_off</code> 都小時，會看到明顯的 bursting；都大時 mRNA 連續穩定。</p></div>
+<div data-lang="en"><p>Below is the canonical <strong>two-state gene model</strong>: the gene switches OFF ↔ ON, only transcribes when ON, and the mRNA decays. With small <code>k_on, k_off</code> you see clear bursting; with large values the mRNA is smoothly steady.</p></div>
+<div class="eq" style="font-size:.9rem;">Gene_OFF ⇌(k_on, k_off) Gene_ON →(k_tx) Gene_ON + mRNA;  mRNA →(k_deg) ∅</div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span>k_on (OFF→ON)</span> <span id="valKon">0.05</span></label><input type="range" id="sKon" min="1" max="100" value="5" step="1"></div>
+<div class="slider-group"><label><span>k_off (ON→OFF)</span> <span id="valKoff">0.10</span></label><input type="range" id="sKoff" min="1" max="100" value="10" step="1"></div>
+<div class="slider-group"><label><span>k_tx (transcription)</span> <span id="valKtx">2.0</span></label><input type="range" id="sKtx" min="2" max="50" value="20" step="1"></div>
+<div class="slider-group"><label><span>k_deg (mRNA decay)</span> <span id="valKdeg">0.10</span></label><input type="range" id="sKdeg" min="1" max="50" value="10" step="1"></div>
+<div class="sim-stats">
+<span class="sim-stat pass" id="statMeanM">mean mRNA = —</span>
+<span class="sim-stat warn" id="statFano">Fano = var/mean = —</span>
+<span class="sim-stat" id="statBurst">burst freq = —</span>
+</div>
+<div class="chart-container"><canvas id="chSSA"></canvas></div>
+<div style="display:flex;justify-content:center;margin-top:10px;">
+<button class="btn-primary" id="btnRerun" data-zh="重新模擬" data-en="Re-simulate">重新模擬</button>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="加速方法" data-en="ACCELERATION">加速方法</div>
+<h2 data-zh="四、當 SSA 太慢：Tau-Leaping 與 Hybrid" data-en="IV. When SSA Is Too Slow: Tau-Leaping & Hybrid">四、當 SSA 太慢：Tau-Leaping 與 Hybrid</h2>
+<table class="comp-table"><thead><tr><th data-zh="方法" data-en="Method">方法</th><th data-zh="想法" data-en="Idea">想法</th><th data-zh="優缺" data-en="Pros/Cons">優缺</th></tr></thead><tbody>
+<tr><td><strong>Direct SSA</strong></td><td data-zh="逐事件模擬" data-en="Event-by-event">逐事件模擬</td><td data-zh="精確；分子多時極慢" data-en="Exact; too slow with many molecules">精確；分子多時極慢</td></tr>
+<tr><td><strong>Tau-Leaping (Gillespie 2001)</strong></td><td data-zh="在小區間 τ 內近似各反應發生數為 Poisson(aⱼ·τ)" data-en="Approximate reactions over small τ as Poisson(aⱼ·τ)">在小區間 τ 內近似各反應發生數為 Poisson(aⱼ·τ)</td><td data-zh="快 10×~100×；τ 太大會產生負分子數" data-en="10×~100× faster; large τ may yield negative counts">快 10×~100×；τ 太大會產生負分子數</td></tr>
+<tr><td><strong>Hybrid ODE-SSA</strong></td><td data-zh="高豐度物種用 ODE，低豐度用 SSA" data-en="High-abundance species via ODE, low-abundance via SSA">高豐度用 ODE，低豐度用 SSA</td><td data-zh="實用大型網路；接口需小心" data-en="Practical for large networks; interface tricky">實用大型網路；接口需小心</td></tr>
+<tr><td><strong>Chemical Langevin (SDE)</strong></td><td data-zh="ODE + Wiener 過程連續近似" data-en="ODE + Wiener-process continuous approximation">ODE + Wiener 過程連續近似</td><td data-zh="平滑、可微；只在中等分子數有效" data-en="Smooth, differentiable; only mid-count regimes">平滑、可微；只在中等分子數有效</td></tr>
+</tbody></table>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="五、實作 Gillespie SSA" data-en="V. Implementing Gillespie SSA">五、實作 Gillespie SSA</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">R (GillespieSSA2)</button>
+<button class="code-tab-btn">Python</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — GillespieSSA2 for two-state bursting gene</span>
+<span class="kw">library</span>(GillespieSSA2)
+
+reactions <span class="op">&lt;-</span> <span class="func">list</span>(
+  <span class="func">reaction</span>(<span class="str">"k_on  * OFF"</span>, <span class="func">c</span>(OFF <span class="op">=</span> <span class="op">-</span><span class="num">1</span>, ON <span class="op">=</span> <span class="op">+</span><span class="num">1</span>)),
+  <span class="func">reaction</span>(<span class="str">"k_off * ON"</span>,  <span class="func">c</span>(OFF <span class="op">=</span> <span class="op">+</span><span class="num">1</span>, ON <span class="op">=</span> <span class="op">-</span><span class="num">1</span>)),
+  <span class="func">reaction</span>(<span class="str">"k_tx  * ON"</span>,  <span class="func">c</span>(mRNA <span class="op">=</span> <span class="op">+</span><span class="num">1</span>)),
+  <span class="func">reaction</span>(<span class="str">"k_deg * mRNA"</span>, <span class="func">c</span>(mRNA <span class="op">=</span> <span class="op">-</span><span class="num">1</span>))
+)
+out <span class="op">&lt;-</span> <span class="func">ssa</span>(
+  initial_state <span class="op">=</span> <span class="func">c</span>(OFF <span class="op">=</span> <span class="num">1</span>, ON <span class="op">=</span> <span class="num">0</span>, mRNA <span class="op">=</span> <span class="num">0</span>),
+  reactions <span class="op">=</span> reactions,
+  params <span class="op">=</span> <span class="func">c</span>(k_on<span class="op">=</span><span class="num">0.05</span>, k_off<span class="op">=</span><span class="num">0.10</span>, k_tx<span class="op">=</span><span class="num">2</span>, k_deg<span class="op">=</span><span class="num">0.1</span>),
+  final_time <span class="op">=</span> <span class="num">500</span>,
+  method <span class="op">=</span> <span class="func">ssa_exact</span>()
+)
+<span class="func">plot</span>(out<span class="op">$</span>time, out<span class="op">$</span>state[,<span class="str">"mRNA"</span>], type<span class="op">=</span><span class="str">"l"</span>)
+</pre></div>
+<div class="code-tab-content"><pre><span class="comment"># Python — bare-bones SSA</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+rng <span class="op">=</span> np.random.default_rng(<span class="num">1</span>)
+
+<span class="kw">def</span> <span class="func">ssa_two_state</span>(t_max<span class="op">=</span><span class="num">500</span>, k_on<span class="op">=</span><span class="num">0.05</span>, k_off<span class="op">=</span><span class="num">0.1</span>, k_tx<span class="op">=</span><span class="num">2</span>, k_deg<span class="op">=</span><span class="num">0.1</span>):
+    OFF, ON, mRNA <span class="op">=</span> <span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>
+    t <span class="op">=</span> <span class="num">0</span>; rec <span class="op">=</span> [(t, mRNA)]
+    <span class="kw">while</span> t <span class="op">&lt;</span> t_max:
+        a <span class="op">=</span> [k_on<span class="op">*</span>OFF, k_off<span class="op">*</span>ON, k_tx<span class="op">*</span>ON, k_deg<span class="op">*</span>mRNA]
+        a0 <span class="op">=</span> <span class="func">sum</span>(a)
+        <span class="kw">if</span> a0 <span class="op">==</span> <span class="num">0</span>: <span class="kw">break</span>
+        tau <span class="op">=</span> <span class="op">-</span>np.log(rng.random()) <span class="op">/</span> a0
+        t <span class="op">+=</span> tau
+        u <span class="op">=</span> rng.random() <span class="op">*</span> a0
+        <span class="kw">if</span> u <span class="op">&lt;</span> a[<span class="num">0</span>]:               OFF, ON <span class="op">=</span> <span class="num">0</span>, <span class="num">1</span>
+        <span class="kw">elif</span> u <span class="op">&lt;</span> a[<span class="num">0</span>]<span class="op">+</span>a[<span class="num">1</span>]:        OFF, ON <span class="op">=</span> <span class="num">1</span>, <span class="num">0</span>
+        <span class="kw">elif</span> u <span class="op">&lt;</span> a[<span class="num">0</span>]<span class="op">+</span>a[<span class="num">1</span>]<span class="op">+</span>a[<span class="num">2</span>]: mRNA <span class="op">+=</span> <span class="num">1</span>
+        <span class="kw">else</span>:                       mRNA <span class="op">-=</span> <span class="num">1</span>
+        rec.append((t, mRNA))
+    <span class="kw">return</span> np.array(rec)
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+<div class="quiz-q">
+<p data-zh="Q1. SSA 中下一事件等待時間 τ 服從什麼分布？" data-en="Q1. In SSA, the waiting time τ to the next event follows:">Q1. SSA 中下一事件等待時間 τ 服從什麼分布？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Normal" data-en="Normal">Normal</span></div>
+<div class="quiz-opt"><span data-zh="Poisson" data-en="Poisson">Poisson</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="Exponential(rate = a₀)" data-en="Exponential(rate = a₀)">Exponential(rate = a₀)</span></div>
+<div class="quiz-opt"><span data-zh="Uniform" data-en="Uniform">Uniform</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 連續時間 Markov chain 的等待時間 ~ Exp(總傾向)。τ = −ln(U) / a₀ 是標準採樣方式。</span><span data-lang="en">✓ Waiting times in a continuous-time Markov chain ~ Exp(total propensity). τ = −ln(U)/a₀ is the standard sampler.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. 為什麼基因表達不能只用 ODE 模擬？" data-en="Q2. Why is ODE alone insufficient for gene expression?">Q2. 為什麼基因表達不能只用 ODE 模擬？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="ODE 不可微" data-en="ODEs are not differentiable">ODE 不可微</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="mRNA 分子數常小於 100，連續濃度近似失準，且會錯失 bursting" data-en="mRNA copy counts are often &lt; 100; continuous approximation fails and misses bursting">mRNA 分子數常小於 100，連續濃度近似失準，且會錯失 bursting</span></div>
+<div class="quiz-opt"><span data-zh="ODE 計算太慢" data-en="ODEs are too slow">ODE 計算太慢</span></div>
+<div class="quiz-opt"><span data-zh="ODE 不能描述負回饋" data-en="ODEs cannot describe negative feedback">ODE 不能描述負回饋</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ ODE 預測「平滑趨向穩態」；真實 mRNA 是離散爆發 (bursting)。當分子數 &lt; 100 時，這個差距變得在 phenotype 層級可觀察。</span><span data-lang="en">✓ ODE predicts smooth approach to steady-state; real mRNA bursts. When count is &lt;100 this gap becomes phenotype-level visible.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. Tau-leaping 的主要風險是？" data-en="Q3. The main risk of Tau-leaping is:">Q3. Tau-leaping 的主要風險是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="計算過慢" data-en="Too slow">計算過慢</span></div>
+<div class="quiz-opt"><span data-zh="無法處理大型網路" data-en="Cannot handle large networks">無法處理大型網路</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="τ 過大會產生負分子數" data-en="Large τ may yield negative molecule counts">τ 過大會產生負分子數</span></div>
+<div class="quiz-opt"><span data-zh="只能模擬一個反應" data-en="Limited to one reaction">只能模擬一個反應</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Tau-leaping 把每個反應數近似為 Poisson(aⱼ·τ)。若 τ 過大、可消耗分子被「過度消耗」，會產生負數。現代實作用 leap-condition 動態調整 τ。</span><span data-lang="en">✓ Tau-leaping draws each reaction count as Poisson(aⱼ·τ). Too-large τ can over-consume species and produce negatives. Modern variants adapt τ via leap-condition checks.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="ode-dynamics.html"><span class="nav-dir">← Chapter 6</span><span class="nav-title" data-zh="ODE 動力學" data-en="ODE Dynamics">ODE 動力學</span></a>
+<a href="grn-boolean.html"><span class="nav-dir">Chapter 8 →</span><span class="nav-title" data-zh="GRN 與 Boolean" data-en="GRN &amp; Boolean">GRN 與 Boolean</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+const ctxSSA=document.getElementById('chSSA').getContext('2d');
+let chSSA=null;
+function runSSA(){
+  const k_on=+document.getElementById('sKon').value/100;
+  const k_off=+document.getElementById('sKoff').value/100;
+  const k_tx=+document.getElementById('sKtx').value/10;
+  const k_deg=+document.getElementById('sKdeg').value/100;
+  document.getElementById('valKon').textContent=k_on.toFixed(2);
+  document.getElementById('valKoff').textContent=k_off.toFixed(2);
+  document.getElementById('valKtx').textContent=k_tx.toFixed(1);
+  document.getElementById('valKdeg').textContent=k_deg.toFixed(2);
+  let OFF=1, ON=0, mRNA=0, t=0;
+  const T_MAX=500;
+  const ts=[0], ms=[0], ons=[0];
+  let burstCount=0;
+  while(t<T_MAX){
+    const a=[k_on*OFF, k_off*ON, k_tx*ON, k_deg*mRNA];
+    const a0=a.reduce((s,v)=>s+v,0);
+    if(a0===0) break;
+    const u1=Math.random()||1e-12;
+    const tau=-Math.log(u1)/a0;
+    t+=tau;
+    if(t>T_MAX) break;
+    let u=Math.random()*a0;
+    if(u<a[0]){OFF=0; ON=1; burstCount++;}
+    else if(u<a[0]+a[1]){OFF=1; ON=0;}
+    else if(u<a[0]+a[1]+a[2]) mRNA++;
+    else mRNA--;
+    ts.push(t); ms.push(mRNA); ons.push(ON);
+  }
+  // sample on regular grid for plotting
+  const N=200;
+  const dt=T_MAX/(N-1);
+  const grid=Array.from({length:N},(_,i)=>i*dt);
+  function stepInterp(g){
+    let lo=0, hi=ts.length-1, idx=0;
+    while(lo<=hi){const m=(lo+hi)>>1; if(ts[m]<=g){idx=m; lo=m+1;} else hi=m-1;}
+    return [ms[idx], ons[idx]];
+  }
+  const mGrid=grid.map(g=>stepInterp(g)[0]);
+  const onGrid=grid.map(g=>stepInterp(g)[1]);
+  const mean=mGrid.reduce((s,v)=>s+v,0)/N;
+  const variance=mGrid.reduce((s,v)=>s+(v-mean)*(v-mean),0)/N;
+  document.getElementById('statMeanM').textContent=`mean mRNA = ${mean.toFixed(2)}`;
+  document.getElementById('statFano').textContent=`Fano = ${(variance/Math.max(mean,1e-9)).toFixed(2)}`;
+  document.getElementById('statBurst').textContent=`bursts in 500 = ${burstCount}`;
+  if(chSSA) chSSA.destroy();
+  chSSA=new Chart(ctxSSA,{type:'line',data:{labels:grid.map(t=>t.toFixed(0)),datasets:[
+    {label:'mRNA',data:mGrid,borderColor:'#4f3b8b',borderWidth:2,fill:false,pointRadius:0,stepped:true,yAxisID:'y'},
+    {label:'gene ON',data:onGrid,borderColor:'#d4a03c',borderWidth:1.5,fill:false,pointRadius:0,stepped:true,yAxisID:'y2'}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{
+      x:{title:{display:true,text:'time'},ticks:{maxTicksLimit:8}},
+      y:{title:{display:true,text:'mRNA count'},beginAtZero:true,position:'left'},
+      y2:{title:{display:true,text:'ON state'},min:0,max:1.2,position:'right',grid:{drawOnChartArea:false}}
+    }
+  }});
+}
+['sKon','sKoff','sKtx','sKdeg'].forEach(id=>document.getElementById(id).addEventListener('input',runSSA));
+document.getElementById('btnRerun').addEventListener('click',runSSA);
+runSSA();
+</script>
+</body></html>

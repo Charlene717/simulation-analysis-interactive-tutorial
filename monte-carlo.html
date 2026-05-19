@@ -1,0 +1,332 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 3: Monte Carlo · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html" class="active">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 3 / 13</div>
+<h1 data-zh="Monte Carlo 方法" data-en="Monte Carlo Methods">Monte Carlo 方法</h1>
+<p class="subtitle" data-lang="zh">用隨機抽樣解決確定性問題——從估 π，到貝氏推論的後驗計算。</p>
+<p class="subtitle" data-lang="en">Solve deterministic problems with random sampling — from estimating π to computing Bayesian posteriors.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="核心思想" data-en="CORE IDEA">核心思想</div>
+<h2 data-zh="一、Monte Carlo 是什麼？" data-en="I. What is Monte Carlo?">一、Monte Carlo 是什麼？</h2>
+<div data-lang="zh">
+<p>Monte Carlo (MC) 方法的核心想法極其優雅：<strong>「想算某個量？把它寫成期望值，然後抽樣求平均。」</strong></p>
+<p>名字來自摩納哥的賭場。1940 年代 Stanislaw Ulam 與 John von Neumann 在 Los Alamos 開發核子武器時，發現解析計算中子擴散積分極其困難——但若把粒子當作「賭徒」，模擬大量粒子的隨機行走，平均行為就會收斂到答案。這就是 MC 的誕生。</p>
+<p>現代生信中，MC 主導三類問題：</p>
+<ul>
+<li><strong>積分 / 期望值</strong>：高維 (如 50 維基因表達後驗) 解析難以計算。</li>
+<li><strong>貝氏推論</strong>：MCMC 是從複雜後驗抽樣的核心方法 (如 Stan, PyMC)。</li>
+<li><strong>不確定性量化</strong>：模擬 1000 次後得到 CI，比解析公式靈活百倍。</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>The core MC idea is elegant: <strong>"Need to compute a quantity? Write it as an expectation, then average over samples."</strong></p>
+<p>Named after the Monaco casino. In the 1940s, Stanislaw Ulam and John von Neumann at Los Alamos found neutron-diffusion integrals intractable analytically — but by simulating particles as random gamblers, their average behaviour converges to the answer. Thus MC was born.</p>
+<p>In modern bioinformatics, MC dominates three problem types:</p>
+<ul>
+<li><strong>Integrals / expectations</strong>: high-dimensional (e.g. 50-dimensional gene-expression posterior) is intractable analytically.</li>
+<li><strong>Bayesian inference</strong>: MCMC is the core posterior-sampling tool (Stan, PyMC).</li>
+<li><strong>Uncertainty quantification</strong>: 1000-run simulations give CIs vastly more flexible than analytical formulas.</li>
+</ul>
+</div>
+<div class="eq">Want to compute: I = ∫ f(x) p(x) dx = E_p[f(X)]<br>MC estimator: Î_n = (1/n) Σᵢ f(Xᵢ),  Xᵢ ~ p<br>By the LLN: Î_n → I as n → ∞,  with standard error ∝ 1/√n</div>
+<div class="callout tip"><span class="callout-icon">🔑</span><div>
+<span data-lang="zh"><strong>1/√n 的祝福與詛咒：</strong>誤差以 1/√n 縮減，意思是「想把誤差降一半，要 4 倍樣本；降一個數量級，要 100 倍樣本」。這在低維問題上很慢，但<strong>不受維度影響</strong>——這就是 MC 在高維問題中無可取代的原因。</span>
+<span data-lang="en"><strong>The 1/√n blessing and curse:</strong> error shrinks like 1/√n, so halving error needs 4× samples and a 10× reduction needs 100×. Slow in low dimensions, but <strong>dimension-free</strong> — that is why MC is irreplaceable in high dimensions.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="二、用 MC 估 π" data-en="II. Estimating π with MC">二、用 MC 估 π</h2>
+<div data-lang="zh"><p>在單位正方形 [0,1]² 內隨機撒點。落在四分之一圓 (x² + y² ≤ 1) 內的點佔比 = 圓面積 / 正方形面積 = π/4。因此 <strong>π ≈ 4 × (圈內點數 / 總點數)</strong>。按「撒一萬個點」觀察估計值如何收斂。</p></div>
+<div data-lang="en"><p>Throw random points into the unit square [0,1]². The fraction inside the quarter circle (x² + y² ≤ 1) equals area-of-circle / area-of-square = π/4. So <strong>π ≈ 4 × (inside count / total count)</strong>. Click "drop 10,000" and watch the estimate converge.</p></div>
+<div class="interactive-panel">
+<div class="sim-stats">
+<span class="sim-stat pass" id="statN">points = 0</span>
+<span class="sim-stat" id="statPi">π̂ = —</span>
+<span class="sim-stat warn" id="statErr">error = —</span>
+</div>
+<div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;">
+  <div style="flex:1;min-width:280px;">
+    <canvas id="piCanvas" width="320" height="320" style="background:var(--c-surface-alt);border-radius:var(--radius);width:100%;height:auto;max-width:360px;display:block;margin:0 auto;"></canvas>
+  </div>
+  <div style="flex:1;min-width:280px;">
+    <div class="chart-container" style="height:280px;"><canvas id="chPiConv"></canvas></div>
+  </div>
+</div>
+<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:center;">
+  <button class="btn-primary" id="btnDrop100" data-zh="撒 100 點" data-en="Drop 100">撒 100 點</button>
+  <button class="btn-primary" id="btnDrop10k" data-zh="撒 10,000 點" data-en="Drop 10,000">撒 10,000 點</button>
+  <button class="btn-secondary" id="btnReset" data-zh="重設" data-en="Reset">重設</button>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="進階技巧" data-en="ADVANCED">進階技巧</div>
+<h2 data-zh="三、Importance Sampling：當樸素 MC 失效時" data-en="III. Importance Sampling: When Naive MC Fails">三、Importance Sampling：當樸素 MC 失效時</h2>
+<div data-lang="zh">
+<p>假設我們要估 <code>P(X &gt; 5)</code>，X ~ Normal(0, 1)——這是約 2.87 × 10⁻⁷。樸素 MC 需要抽超過 10⁷ 個樣本才會看到一個落在尾巴的點，估計極為不穩。</p>
+<p><strong>重要性抽樣 (Importance Sampling, IS)</strong> 解法：改從另一個「容易抽到尾巴」的分布 q(x) 抽樣，再用重要性權重 <code>p(x)/q(x)</code> 校正。</p>
+</div>
+<div data-lang="en">
+<p>Suppose we estimate <code>P(X &gt; 5)</code> for X ~ Normal(0, 1) — about 2.87 × 10⁻⁷. Naive MC needs &gt; 10⁷ samples to land even one in the tail; estimates are unstable.</p>
+<p><strong>Importance Sampling (IS)</strong> fix: sample from a proposal q(x) that easily reaches the tail, then re-weight by <code>p(x)/q(x)</code>.</p>
+</div>
+<div class="eq">E_p[f(X)] = ∫ f(x) p(x) dx = ∫ f(x) [p(x)/q(x)] q(x) dx = E_q[ f(X) · w(X) ],   w = p/q</div>
+<div data-lang="zh"><p>選 q(x) = Normal(5, 1)，幾乎一半樣本就會落在尾巴；用權重 <code>w = φ(x;0,1) / φ(x;5,1)</code> 校正。實務上能把所需樣本從 10⁷ 降到 10³，五個數量級的提升。</p></div>
+<div data-lang="en"><p>Pick q(x) = Normal(5, 1) so half the samples land in the tail, then weight by <code>w = φ(x;0,1) / φ(x;5,1)</code>. In practice this cuts samples from 10⁷ down to 10³ — five orders of magnitude.</p></div>
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>陷阱：</strong>q 必須 "cover" p（凡是 p(x) &gt; 0 之處 q(x) &gt; 0），否則估計有 bias。權重的「<strong>有效樣本數</strong>」(ESS = (Σw)² / Σw²) 應遠大於 1，否則代表 q 選太差。</span>
+<span data-lang="en"><strong>Pitfall:</strong> q must "cover" p (wherever p &gt; 0, q &gt; 0); otherwise the estimator is biased. Effective Sample Size (ESS = (Σw)² / Σw²) must be ≫ 1; otherwise q is poorly chosen.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="MCMC" data-en="MCMC">MCMC</div>
+<h2 data-zh="四、MCMC：當你連 q 都不知道怎麼選" data-en="IV. MCMC: When You Don't Even Know How to Pick q">四、MCMC：當你連 q 都不知道怎麼選</h2>
+<div data-lang="zh">
+<p>在貝氏推論中，後驗 p(θ | data) ∝ likelihood × prior 通常無法解析。<strong>Markov Chain Monte Carlo</strong> 透過構建一條「以後驗為平穩分布」的馬可夫鏈，讓鏈的歷史軌跡就是從後驗抽樣。</p>
+<p><strong>Metropolis-Hastings 演算法</strong>：</p>
+<ol>
+<li>從目前狀態 θ 提議下一步 θ' ~ q(θ' | θ)。</li>
+<li>計算接受率 α = min(1, [p(θ') q(θ|θ')] / [p(θ) q(θ'|θ)])。</li>
+<li>以機率 α 接受，否則停在 θ。</li>
+</ol>
+<p>關鍵：你<strong>不需要知道後驗的正規化常數</strong>，因為它在比值中消去。這是 MCMC 的魔法。</p>
+</div>
+<div data-lang="en">
+<p>In Bayesian inference, the posterior p(θ | data) ∝ likelihood × prior is rarely tractable. <strong>Markov Chain Monte Carlo</strong> builds a Markov chain whose stationary distribution is the posterior — so the chain's history is a posterior sample.</p>
+<p><strong>Metropolis-Hastings algorithm:</strong></p>
+<ol>
+<li>From current state θ, propose θ' ~ q(θ' | θ).</li>
+<li>Compute acceptance ratio α = min(1, [p(θ') q(θ|θ')] / [p(θ) q(θ'|θ)]).</li>
+<li>Accept with probability α; else stay at θ.</li>
+</ol>
+<p>Magic: you <strong>do not need the normalization constant</strong> of the posterior — it cancels in the ratio.</p>
+</div>
+<div class="card-grid cols-3">
+<div class="card"><h4>🐍 Stan / PyMC</h4>
+<div data-lang="zh"><p>現代貝氏建模框架，採用 NUTS (No-U-Turn Sampler) — Hamiltonian MC 的自動調參版本。</p></div>
+<div data-lang="en"><p>Modern Bayesian frameworks using NUTS (No-U-Turn Sampler) — an auto-tuned Hamiltonian MC variant.</p></div>
+</div>
+<div class="card"><h4>📊 Gibbs sampling</h4>
+<div data-lang="zh"><p>Metropolis 的特例：當 conditional 容易抽，每維度輪流抽。LDA、topic model、bclim 都用 Gibbs。</p></div>
+<div data-lang="en"><p>A Metropolis special case: when full conditionals are easy, sample each dimension in turn. Used by LDA, topic models, BCLim.</p></div>
+</div>
+<div class="card"><h4>🔥 HMC / NUTS</h4>
+<div data-lang="zh"><p>用「動量」加速探索，避免隨機行走的慢收斂。是 Stan/PyMC 預設後端，現代貝氏標準。</p></div>
+<div data-lang="en"><p>Uses "momentum" to escape random-walk slowdown. The Stan/PyMC default backend and modern Bayesian standard.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="收斂判斷" data-en="DIAGNOSTICS">收斂判斷</div>
+<h2 data-zh="五、什麼時候可以「停」？" data-en="V. When to Stop Running?">五、什麼時候可以「停」？</h2>
+<table class="comp-table"><thead><tr>
+<th data-zh="診斷指標" data-en="Diagnostic">診斷</th>
+<th data-zh="閾值" data-en="Threshold">閾值</th>
+<th data-zh="意義" data-en="Meaning">意義</th>
+</tr></thead><tbody>
+<tr><td><strong>R̂ (Gelman-Rubin)</strong></td><td>&lt; 1.01</td><td data-lang="zh">多條鏈起始於不同點是否收斂到同一分布</td><td data-lang="en">Whether multiple chains from different starting points have mixed</td></tr>
+<tr><td><strong>ESS (有效樣本數)</strong></td><td>&gt; 400 per parameter</td><td data-lang="zh">考慮 autocorrelation 後的「等效獨立樣本數」</td><td data-lang="en">Equivalent independent sample count after autocorrelation</td></tr>
+<tr><td><strong>Trace plot</strong></td><td data-lang="zh">看起來像毛毛蟲</td><td data-lang="en">Looks like a hairy caterpillar</td><td data-lang="zh">不應有上下漂移或卡住的階段</td><td data-lang="en">No drift or stuck phases</td></tr>
+<tr><td><strong>Divergent transitions (NUTS)</strong></td><td>0</td><td data-lang="zh">出現代表後驗有 funnel 等病態幾何</td><td data-lang="en">Any divergences indicate funnels or pathological geometry</td></tr>
+</tbody></table>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="六、實作 MC 與 MCMC" data-en="VI. Implementing MC and MCMC">六、實作 MC 與 MCMC</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">R</button>
+<button class="code-tab-btn">Python</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — MC π estimation + simple Metropolis</span>
+<span class="func">set.seed</span>(<span class="num">1</span>)
+n <span class="op">&lt;-</span> <span class="num">1e5</span>
+x <span class="op">&lt;-</span> <span class="func">runif</span>(n); y <span class="op">&lt;-</span> <span class="func">runif</span>(n)
+pi_hat <span class="op">&lt;-</span> <span class="num">4</span> <span class="op">*</span> <span class="func">mean</span>(x<span class="op">^</span><span class="num">2</span> <span class="op">+</span> y<span class="op">^</span><span class="num">2</span> <span class="op">&lt;=</span> <span class="num">1</span>)
+<span class="func">cat</span>(<span class="str">"π̂ ="</span>, pi_hat, <span class="str">"\n"</span>)
+
+<span class="comment"># Metropolis sampling from N(3, 1) — target unknown normaliser</span>
+target <span class="op">&lt;-</span> <span class="kw">function</span>(x) <span class="func">exp</span>(<span class="op">-</span>(x<span class="op">-</span><span class="num">3</span>)<span class="op">^</span><span class="num">2</span> <span class="op">/</span> <span class="num">2</span>)   <span class="comment"># proportional to Normal(3,1)</span>
+chain <span class="op">&lt;-</span> <span class="func">numeric</span>(<span class="num">5000</span>); chain[<span class="num">1</span>] <span class="op">&lt;-</span> <span class="num">0</span>
+<span class="kw">for</span> (t <span class="kw">in</span> <span class="num">2</span><span class="op">:</span><span class="num">5000</span>) {
+  prop <span class="op">&lt;-</span> chain[t<span class="op">-</span><span class="num">1</span>] <span class="op">+</span> <span class="func">rnorm</span>(<span class="num">1</span>, <span class="num">0</span>, <span class="num">1</span>)
+  alpha <span class="op">&lt;-</span> <span class="func">min</span>(<span class="num">1</span>, <span class="func">target</span>(prop) <span class="op">/</span> <span class="func">target</span>(chain[t<span class="op">-</span><span class="num">1</span>]))
+  chain[t] <span class="op">&lt;-</span> <span class="kw">if</span> (<span class="func">runif</span>(<span class="num">1</span>) <span class="op">&lt;</span> alpha) prop <span class="kw">else</span> chain[t<span class="op">-</span><span class="num">1</span>]
+}
+<span class="func">mean</span>(chain[<span class="num">1001</span><span class="op">:</span><span class="num">5000</span>])   <span class="comment"># ≈ 3.00 (post burn-in)</span>
+</pre></div>
+<div class="code-tab-content"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+rng <span class="op">=</span> np.random.default_rng(<span class="num">1</span>)
+
+<span class="comment"># MC π</span>
+n <span class="op">=</span> <span class="num">100_000</span>
+x, y <span class="op">=</span> rng.random(n), rng.random(n)
+pi_hat <span class="op">=</span> <span class="num">4</span> <span class="op">*</span> ((x<span class="op">**</span><span class="num">2</span> <span class="op">+</span> y<span class="op">**</span><span class="num">2</span>) <span class="op">&lt;=</span> <span class="num">1</span>).mean()
+<span class="func">print</span>(<span class="str">f"π̂ = </span>{pi_hat:.5f}<span class="str">"</span>)
+
+<span class="comment"># Metropolis sampling from N(3, 1)</span>
+<span class="kw">def</span> <span class="func">target</span>(x): <span class="kw">return</span> np.exp(<span class="op">-</span>(x<span class="op">-</span><span class="num">3</span>)<span class="op">**</span><span class="num">2</span> <span class="op">/</span> <span class="num">2</span>)
+chain <span class="op">=</span> np.zeros(<span class="num">5000</span>)
+<span class="kw">for</span> t <span class="kw">in</span> <span class="func">range</span>(<span class="num">1</span>, <span class="num">5000</span>):
+    prop <span class="op">=</span> chain[t<span class="op">-</span><span class="num">1</span>] <span class="op">+</span> rng.normal()
+    alpha <span class="op">=</span> <span class="func">min</span>(<span class="num">1</span>, target(prop) <span class="op">/</span> target(chain[t<span class="op">-</span><span class="num">1</span>]))
+    chain[t] <span class="op">=</span> prop <span class="kw">if</span> rng.random() <span class="op">&lt;</span> alpha <span class="kw">else</span> chain[t<span class="op">-</span><span class="num">1</span>]
+
+<span class="func">print</span>(<span class="str">f"posterior mean ≈ </span>{chain[<span class="num">1000</span>:].mean():.2f}<span class="str">"</span>)
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1. Monte Carlo 估計的標準誤差以什麼速度縮減？" data-en="Q1. Monte Carlo standard error shrinks at what rate?">Q1. Monte Carlo 估計的標準誤差以什麼速度縮減？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="1/n" data-en="1/n">1/n</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="1/√n" data-en="1/√n">1/√n</span></div>
+<div class="quiz-opt"><span data-zh="1/n²" data-en="1/n²">1/n²</span></div>
+<div class="quiz-opt"><span data-zh="與 n 無關" data-en="Independent of n">與 n 無關</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 中央極限定理告訴我們 SE ~ σ/√n。想把 SE 減半需 4 倍樣本，降一個數量級需 100 倍。</span><span data-lang="en">✓ The CLT gives SE ~ σ/√n. Halving SE needs 4× samples; an order-of-magnitude reduction needs 100×.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. Metropolis-Hastings 接受率比值中，下列哪個量「神奇地消失」？" data-en="Q2. In the Metropolis-Hastings ratio, which quantity magically cancels?">Q2. Metropolis-Hastings 接受率比值中，下列哪個量「神奇地消失」？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="likelihood" data-en="likelihood">likelihood</span></div>
+<div class="quiz-opt"><span data-zh="prior" data-en="prior">prior</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="後驗的正規化常數 (marginal likelihood)" data-en="posterior normalization constant (marginal likelihood)">後驗的正規化常數 (marginal likelihood)</span></div>
+<div class="quiz-opt"><span data-zh="proposal q" data-en="proposal q">proposal q</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ p(θ|D) = p(D|θ)p(θ)/Z；Z 是難算的高維積分。在比值中分子分母都有 Z，自動消去——這就是 MCMC 的魔法。</span><span data-lang="en">✓ p(θ|D) = p(D|θ)p(θ)/Z; Z is a hard high-dim integral but appears in both numerator and denominator, so it cancels — the magic of MCMC.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. 你要估 P(X &gt; 5) for X ~ N(0,1)，最好的策略是？" data-en="Q3. To estimate P(X &gt; 5) for X ~ N(0,1), the best strategy is:">Q3. 你要估 P(X &gt; 5) for X ~ N(0,1)，最好的策略是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="樸素 MC，從 N(0,1) 抽 10⁵ 樣本" data-en="Naive MC: 10⁵ samples from N(0,1)">樸素 MC，從 N(0,1) 抽 10⁵ 樣本</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="Importance Sampling，proposal 為 N(5,1)" data-en="Importance sampling with proposal N(5,1)">Importance Sampling，proposal 為 N(5,1)</span></div>
+<div class="quiz-opt"><span data-zh="從 Uniform[-10, 10] 抽" data-en="Sample from Uniform[-10, 10]">從 Uniform[-10, 10] 抽</span></div>
+<div class="quiz-opt"><span data-zh="改用 Bootstrap" data-en="Use Bootstrap instead">改用 Bootstrap</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 樸素 MC 幾乎沒有樣本落在尾巴，估計極不穩定。IS 用 N(5,1) 作 proposal，讓樣本集中在 (X &gt; 5)，效率提升 ~10⁴ 倍。</span><span data-lang="en">✓ Naive MC has almost no tail samples → unstable. IS with N(5,1) proposal concentrates samples where X &gt; 5, giving ~10⁴× efficiency.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q4. Stan / PyMC 的預設 sampler 是？" data-en="Q4. The default sampler in Stan / PyMC is:">Q4. Stan / PyMC 的預設 sampler 是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Metropolis-Hastings random walk" data-en="Metropolis-Hastings random walk">Metropolis-Hastings random walk</span></div>
+<div class="quiz-opt"><span data-zh="Gibbs sampling" data-en="Gibbs sampling">Gibbs sampling</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="NUTS (No-U-Turn Sampler)" data-en="NUTS (No-U-Turn Sampler)">NUTS (No-U-Turn Sampler)</span></div>
+<div class="quiz-opt"><span data-zh="Importance Sampling" data-en="Importance Sampling">Importance Sampling</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ NUTS 是 Hamiltonian MC 的自動調參版本，在高維連續後驗中效率遠勝 Metropolis 或 Gibbs。</span><span data-lang="en">✓ NUTS is auto-tuned Hamiltonian MC; it dominates Metropolis/Gibbs in high-dimensional continuous posteriors.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="random-numbers.html"><span class="nav-dir">← Chapter 2</span><span class="nav-title" data-zh="隨機數與分布" data-en="Random Numbers">隨機數與分布</span></a>
+<a href="bootstrap.html"><span class="nav-dir">Chapter 4 →</span><span class="nav-title" data-zh="Bootstrap 與重抽樣" data-en="Bootstrap">Bootstrap 與重抽樣</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+// === MC π estimator ===
+const canvas=document.getElementById('piCanvas');
+const ctx=canvas.getContext('2d');
+let inside=0, total=0;
+let history=[]; // [{n, piHat}]
+let chConv=null;
+
+function drawBg(){
+  const W=canvas.width, H=canvas.height;
+  ctx.fillStyle='#f1eef8'; ctx.fillRect(0,0,W,H);
+  // border
+  ctx.strokeStyle='#4f3b8b'; ctx.lineWidth=2; ctx.strokeRect(0,0,W,H);
+  // quarter circle
+  ctx.beginPath();
+  ctx.arc(0, H, Math.min(W,H), -Math.PI/2, 0);
+  ctx.strokeStyle='#d4a03c'; ctx.lineWidth=3; ctx.stroke();
+}
+function reset(){
+  inside=0; total=0; history=[];
+  drawBg(); updateStats(); updateChart();
+}
+function dropPoints(k){
+  const W=canvas.width, H=canvas.height;
+  for(let i=0;i<k;i++){
+    const x=Math.random(), y=Math.random();
+    const r=x*x+y*y;
+    const within=(r<=1);
+    if(within) inside++;
+    total++;
+    ctx.fillStyle=within?'rgba(79,59,139,.7)':'rgba(192,57,43,.55)';
+    ctx.beginPath();
+    ctx.arc(x*W, H-y*H, 1.6, 0, 2*Math.PI);
+    ctx.fill();
+    if(total%200===0||total<=100) history.push({n:total, piHat:4*inside/total});
+  }
+  history.push({n:total, piHat:4*inside/total});
+  updateStats(); updateChart();
+}
+function updateStats(){
+  const pi=total>0?4*inside/total:0;
+  document.getElementById('statN').textContent=`points = ${total.toLocaleString()}`;
+  document.getElementById('statPi').textContent=`π̂ = ${total>0?pi.toFixed(5):'—'}`;
+  document.getElementById('statErr').textContent=`error = ${total>0?Math.abs(pi-Math.PI).toExponential(2):'—'}`;
+}
+function updateChart(){
+  const ctx2=document.getElementById('chPiConv').getContext('2d');
+  const xs=history.map(h=>h.n);
+  const ys=history.map(h=>h.piHat);
+  if(chConv) chConv.destroy();
+  chConv=new Chart(ctx2,{type:'line',data:{labels:xs,datasets:[
+    {label:'π̂',data:ys,borderColor:'#4f3b8b',borderWidth:2,fill:false,pointRadius:0,tension:.1},
+    {label:'π (true)',data:xs.map(()=>Math.PI),borderColor:'#c0392b',borderWidth:2,borderDash:[5,4],fill:false,pointRadius:0}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    scales:{x:{title:{display:true,text:'samples'},ticks:{maxTicksLimit:6}},y:{title:{display:true,text:'π̂'},suggestedMin:2.8,suggestedMax:3.5}}
+  }});
+}
+
+document.getElementById('btnDrop100').addEventListener('click',()=>dropPoints(100));
+document.getElementById('btnDrop10k').addEventListener('click',()=>dropPoints(10000));
+document.getElementById('btnReset').addEventListener('click',reset);
+reset();
+</script>
+</body></html>

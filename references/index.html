@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>模擬與分析 參考資料 · References</title>
+<meta name="description" content="Simulation Systems & Data Analysis Interactive Tutorial 各章學術論文、官方文件、Best Practices 與工具來源整理。">
+<link rel="stylesheet" href="../styles.css">
+<style>
+.ref-list{list-style:none;padding:0;margin:14px 0 0}
+.ref-list li{padding:14px 16px;background:var(--c-surface-alt);border:1px solid var(--c-border-light);border-radius:var(--radius);margin-bottom:10px;font-size:.92rem;line-height:1.65}
+.ref-list li:hover{background:var(--c-surface);border-color:var(--c-border)}
+.ref-tag{display:inline-block;font-family:var(--font-mono);font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:6px;margin-right:8px;letter-spacing:.5px}
+.ref-tag.paper{background:var(--c-accent-light);color:var(--c-accent-dark)}
+.ref-tag.doc{background:#e3f2fd;color:#1565c0}
+.ref-tag.bench{background:#fff3e0;color:#e65100}
+.ref-tag.db{background:#fce4ec;color:#ad1457}
+.ref-tag.book{background:#f3e5f5;color:#6a1b9a}
+.ref-tag.bestp{background:var(--c-highlight-light);color:#a06a00;border:1px solid var(--c-highlight)}
+.ref-author{color:var(--c-ink);font-weight:600}
+.ref-title{color:var(--c-ink);font-weight:500}
+.ref-meta{color:var(--c-ink-muted);font-size:.85rem;margin-top:4px;display:block}
+.ref-list a{color:var(--c-accent);text-decoration:none;border-bottom:1px dotted var(--c-accent)}
+.ref-list a:hover{color:var(--c-accent-dark);border-bottom-style:solid}
+.errata{background:#fef3c7;border-left:4px solid #d97706;border-radius:0 var(--radius-lg) var(--radius-lg) 0;padding:18px 22px;margin:18px 0;font-size:.9rem}
+.errata h4{margin:0 0 8px;color:#92400e;font-family:var(--font-display);font-size:1.05rem}
+.errata p{color:#78350f;margin-bottom:8px}
+.errata p:last-child{margin-bottom:0}
+.toc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:18px 0}
+.toc-grid a{padding:10px 14px;background:var(--c-surface);border:1px solid var(--c-border-light);border-radius:var(--radius);text-decoration:none;color:var(--c-ink);font-size:.88rem;transition:var(--transition);display:flex;align-items:center;gap:8px}
+.toc-grid a:hover{border-color:var(--c-accent);background:var(--c-accent-light);color:var(--c-accent-dark)}
+.toc-grid a .step-tag{font-family:var(--font-mono);font-size:.72rem;color:var(--c-accent);font-weight:600}
+.section-anchor{scroll-margin-top:80px}
+</style>
+</head>
+<body>
+
+<nav class="top-nav">
+<div class="top-nav-inner">
+  <a href="../index.html" class="top-nav-brand"><span>🎲</span> 模擬與分析</a>
+  <ul class="top-nav-links">
+    <li><a href="../introduction.html">Intro</a></li>
+    <li><a href="../random-numbers.html">RNG</a></li>
+    <li><a href="../monte-carlo.html">MC</a></li>
+    <li><a href="../bootstrap.html">Bootstrap</a></li>
+    <li><a href="../power-analysis.html">Power</a></li>
+    <li><a href="../ode-dynamics.html">ODE</a></li>
+    <li><a href="../gillespie.html">Gillespie</a></li>
+    <li><a href="../grn-boolean.html">GRN</a></li>
+    <li><a href="../scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="../trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="../spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="../benchmark.html">Bench</a></li>
+    <li><a href="../case-studies.html">Cases</a></li>
+    <li><a href="index.html" class="active" style="font-weight:700" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div>
+</nav>
+
+<header class="page-hero">
+<div class="step-badge" data-zh="參考資料 · REFERENCES" data-en="REFERENCES">REFERENCES</div>
+<h1 data-zh="學術論文、官方文件與工具來源" data-en="Simulation & Analysis References Index">Simulation & Analysis References Index</h1>
+<p class="subtitle" data-lang="zh">為 Simulation Systems &amp; Data Analysis Interactive Tutorial 13 個主題提供原始論文、官方文件、Best Practices 與模擬工具的完整佐證。</p>
+<p class="subtitle" data-lang="en">References, citations, and sources for the Simulation & Analysis Interactive Tutorial — papers, official documents, and benchmarks with DOI / URL links.</p>
+</header>
+
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="如何使用這份資料？" data-en="How to use this page">如何使用這份資料？</h2>
+<p data-lang="zh">本頁針對教學中提到的每個工具、演算法與生物學/統計概念，整理學術出處供讀者深入查閱。引用標籤含義：</p>
+<p data-lang="en">For every tool, algorithm, and biological or statistical concept mentioned in the tutorial, this page collects authoritative sources for deeper reading. Citation tag meanings:</p>
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon" style="background:var(--c-accent-light)">📄</div><h4>Paper</h4><p data-lang="zh">原始論文 · 含 DOI / PMID</p><p data-lang="en">Original papers with DOI / PMID</p></div>
+  <div class="card"><div class="card-icon" style="background:#e3f2fd">📘</div><h4>Doc</h4><p data-lang="zh">官方文件、vignette、tutorial</p><p data-lang="en">Official documentation, vignettes, tutorials</p></div>
+  <div class="card"><div class="card-icon" style="background:var(--c-highlight-light)">⭐</div><h4>Best Practice</h4><p data-lang="zh">系統性綜述或 community 推薦</p><p data-lang="en">Systematic reviews and community-recommended practices</p></div>
+  <div class="card"><div class="card-icon" style="background:#fff3e0">📊</div><h4>Benchmark</h4><p data-lang="zh">方法評比 / 獨立 benchmarking</p><p data-lang="en">Method comparisons and independent benchmarking</p></div>
+  <div class="card"><div class="card-icon" style="background:#fce4ec">🗄️</div><h4>Database</h4><p data-lang="zh">共享平台 / 公共資料集</p><p data-lang="en">Shared platforms and public datasets</p></div>
+  <div class="card"><div class="card-icon" style="background:#f3e5f5">📚</div><h4>Book</h4><p data-lang="zh">線上免費書籍與綜合教材</p><p data-lang="en">Free online books and comprehensive textbooks</p></div>
+</div>
+
+<h3 data-zh="本頁目錄" data-en="Table of contents">本頁目錄</h3>
+<div class="toc-grid">
+  <a href="#bestpractices"><span class="step-tag">★</span><span data-zh="Best Practices 綜述" data-en="Best Practices Reviews">Best Practices 綜述</span></a>
+  <a href="#frameworks"><span class="step-tag">★</span><span data-zh="核心模擬工具" data-en="Core Simulation Tools">核心模擬工具</span></a>
+  <a href="#ch1"><span class="step-tag">Ch 1</span><span data-zh="模擬導論" data-en="Introduction to Simulation">模擬導論</span></a>
+  <a href="#ch2"><span class="step-tag">Ch 2</span><span data-zh="隨機數與分布" data-en="Random Numbers & Distributions">隨機數與分布</span></a>
+  <a href="#ch3"><span class="step-tag">Ch 3</span><span>Monte Carlo</span></a>
+  <a href="#ch4"><span class="step-tag">Ch 4</span><span>Bootstrap</span></a>
+  <a href="#ch5"><span class="step-tag">Ch 5</span><span>Power Analysis</span></a>
+  <a href="#ch6"><span class="step-tag">Ch 6</span><span data-zh="ODE 動力學" data-en="ODE Dynamics">ODE 動力學</span></a>
+  <a href="#ch7"><span class="step-tag">Ch 7</span><span>Gillespie SSA</span></a>
+  <a href="#ch8"><span class="step-tag">Ch 8</span><span>GRN &amp; Boolean</span></a>
+  <a href="#ch9"><span class="step-tag">Ch 9</span><span data-zh="scRNA-seq 模擬" data-en="scRNA-seq Simulation">scRNA-seq 模擬</span></a>
+  <a href="#ch10"><span class="step-tag">Ch 10</span><span data-zh="軌跡模擬" data-en="Trajectory Simulation">軌跡模擬</span></a>
+  <a href="#ch11"><span class="step-tag">Ch 11</span><span data-zh="空間 / 多體學" data-en="Spatial / Multi-omics">空間 / 多體學</span></a>
+  <a href="#ch12"><span class="step-tag">Ch 12</span><span>Benchmark</span></a>
+  <a href="#ch13"><span class="step-tag">Ch 13</span><span data-zh="案例研究" data-en="Case Studies">案例研究</span></a>
+  <a href="#errata"><span class="step-tag">!</span><span data-zh="教學註記與細節" data-en="Tutorial Notes & Details">教學註記與細節</span></a>
+</div>
+</section>
+
+<!-- ============= Best Practices ============= -->
+<section class="section section-anchor" id="bestpractices">
+<div class="section-label" data-zh="綜論" data-en="OVERVIEW">綜論</div>
+<h2 data-zh="⭐ Best Practices 綜述與書籍" data-en="⭐ Best Practices Reviews & Books">⭐ Best Practices 綜述與書籍</h2>
+<p data-lang="zh">模擬與系統生物學的權威性綜述與線上免費書籍——建議從這些開始建立全景觀。</p>
+<p data-lang="en">Authoritative reviews and free online books on simulation and systems biology — recommended as starting points for a panoramic view.</p>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag book">📚 BOOK</span>
+    <span class="ref-author">Wilkinson DJ.</span>
+    <span class="ref-title"> Stochastic Modelling for Systems Biology (3rd ed.). </span>
+    <em>Chapman &amp; Hall/CRC</em> (2018).
+    <span class="ref-meta"><span data-lang="zh">隨機系統生物學經典教科書，Gillespie SSA、tau-leaping、Bayesian inference 完整覆蓋。</span><span data-lang="en">Classic textbook on stochastic systems biology · comprehensive coverage of Gillespie SSA, tau-leaping, and Bayesian inference.</span></span>
+  </li>
+  <li>
+    <span class="ref-tag book">📚 BOOK</span>
+    <span class="ref-author">Klipp E, Liebermeister W, Wierling C, Kowald A.</span>
+    <span class="ref-title"> Systems Biology: A Textbook (2nd ed.). </span>
+    <em>Wiley-Blackwell</em> (2016).
+    <span class="ref-meta"><span data-lang="zh">系統生物學標準教科書，ODE/Boolean/flux balance 兼顧。</span><span data-lang="en">Standard systems biology textbook covering ODE, Boolean, and flux balance approaches.</span></span>
+  </li>
+  <li>
+    <span class="ref-tag book">📚 BOOK</span>
+    <span class="ref-author">Gelman A, Carlin JB, Stern HS, et al.</span>
+    <span class="ref-title"> Bayesian Data Analysis (3rd ed.). </span>
+    <em>CRC Press</em> (2013). 線上免費版：<a href="http://www.stat.columbia.edu/~gelman/book/" target="_blank" rel="noopener">stat.columbia.edu/~gelman/book/</a>
+    <span class="ref-meta"><span data-lang="zh">貝氏資料分析聖經；MCMC、posterior predictive、模型診斷。</span><span data-lang="en">The bible of Bayesian data analysis · MCMC, posterior predictive checks, and model diagnostics.</span></span>
+  </li>
+  <li>
+    <span class="ref-tag book">📚 BOOK</span>
+    <span class="ref-author">McElreath R.</span>
+    <span class="ref-title"> Statistical Rethinking (2nd ed.). </span>
+    <em>CRC Press</em> (2020).
+    <span class="ref-meta"><span data-lang="zh">最佳的貝氏推論入門書，搭配 R 套件 rethinking。</span><span data-lang="en">The best introduction to Bayesian inference · paired with the R rethinking package.</span></span>
+  </li>
+  <li>
+    <span class="ref-tag bestp">⭐ BEST</span>
+    <span class="ref-author">Heumos L, Schaar AC, Lance C, et al.</span>
+    <span class="ref-title"> Best practices for single-cell analysis across modalities. </span>
+    <em>Nature Reviews Genetics</em> 24, 550–572 (2023).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41576-023-00586-w" target="_blank" rel="noopener">10.1038/s41576-023-00586-w</a> · 線上免費書 <a href="https://www.sc-best-practices.org/" target="_blank" rel="noopener">sc-best-practices.org</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41576-023-00586-w" target="_blank" rel="noopener">10.1038/s41576-023-00586-w</a> · free online book at <a href="https://www.sc-best-practices.org/" target="_blank" rel="noopener">sc-best-practices.org</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Frameworks ============= -->
+<section class="section section-anchor" id="frameworks">
+<div class="section-label" data-zh="核心工具" data-en="CORE TOOLS">核心工具</div>
+<h2 data-zh="🧰 核心模擬與分析框架" data-en="🧰 Core Simulation & Analysis Frameworks">🧰 核心模擬與分析框架</h2>
+<p data-lang="zh">R / Python 兩大生態系的核心模擬工具與貝氏推論框架。</p>
+<p data-lang="en">Core simulation tools and Bayesian inference frameworks from the R and Python ecosystems.</p>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag doc">DOC · R</span>
+    <span class="ref-title"><span data-lang="zh">deSolve · R 的 ODE 求解器（lsoda/rk4/ode23 等）。</span><span data-lang="en">deSolve · R ODE solvers (lsoda, rk4, ode23, and others).</span></span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://cran.r-project.org/package=deSolve" target="_blank" rel="noopener">CRAN: deSolve</a></span><span data-lang="en"><a href="https://cran.r-project.org/package=deSolve" target="_blank" rel="noopener">CRAN: deSolve</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC · Python</span>
+    <span class="ref-title"><span data-lang="zh">SciPy scipy.integrate.solve_ivp · RK45 / LSODA / Radau / Dopri5 等求解器。</span><span data-lang="en">SciPy scipy.integrate.solve_ivp · RK45 / LSODA / Radau / Dopri5 solvers.</span></span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html" target="_blank" rel="noopener">docs.scipy.org/...solve_ivp</a></span><span data-lang="en"><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html" target="_blank" rel="noopener">docs.scipy.org/...solve_ivp</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC · R</span>
+    <span class="ref-title"><span data-lang="zh">GillespieSSA2 · R 的 SSA 高效實作（含 tau-leaping）。</span><span data-lang="en">GillespieSSA2 · efficient R implementation of SSA (with tau-leaping).</span></span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://github.com/rcannood/GillespieSSA2" target="_blank" rel="noopener">github.com/rcannood/GillespieSSA2</a></span><span data-lang="en"><a href="https://github.com/rcannood/GillespieSSA2" target="_blank" rel="noopener">github.com/rcannood/GillespieSSA2</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC</span>
+    <span class="ref-title"><span data-lang="zh">Stan · Bayesian inference (NUTS / HMC)，R / Python / Julia 介面齊全。</span><span data-lang="en">Stan · Bayesian inference (NUTS / HMC) with full R / Python / Julia interfaces.</span></span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://mc-stan.org/" target="_blank" rel="noopener">mc-stan.org</a></span><span data-lang="en"><a href="https://mc-stan.org/" target="_blank" rel="noopener">mc-stan.org</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC</span>
+    <span class="ref-title"><span data-lang="zh">PyMC · Python 貝氏建模 (NUTS, ADVI, SMC)。</span><span data-lang="en">PyMC · Python Bayesian modeling (NUTS, ADVI, SMC).</span></span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://www.pymc.io/" target="_blank" rel="noopener">pymc.io</a></span><span data-lang="en"><a href="https://www.pymc.io/" target="_blank" rel="noopener">pymc.io</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC</span>
+    <span class="ref-title"><span data-lang="zh">Snakemake · 工作流管理工具，可重現的 benchmark 標準框架。</span><span data-lang="en">Snakemake · workflow management tool, the standard framework for reproducible benchmarks.</span></span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://snakemake.readthedocs.io/" target="_blank" rel="noopener">snakemake.readthedocs.io</a></span><span data-lang="en"><a href="https://snakemake.readthedocs.io/" target="_blank" rel="noopener">snakemake.readthedocs.io</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 1 ============= -->
+<section class="section section-anchor" id="ch1">
+<div class="section-label" data-zh="Chapter 1" data-en="Chapter 1">Chapter 1</div>
+<h2 data-zh="🎯 模擬導論 (Introduction to Simulation)" data-en="🎯 Introduction to Simulation">🎯 模擬導論 (Introduction to Simulation)</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER</span>
+    <span class="ref-author">Metropolis N, Ulam S.</span>
+    <span class="ref-title"> The Monte Carlo Method. </span>
+    <em>J Am Stat Assoc</em> 44(247):335–341 (1949). <strong>(Monte Carlo 命名來源)</strong>
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1080/01621459.1949.10483310" target="_blank" rel="noopener">10.1080/01621459.1949.10483310</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1080/01621459.1949.10483310" target="_blank" rel="noopener">10.1080/01621459.1949.10483310</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag bestp">⭐ COMMENTARY</span>
+    <span class="ref-author">Servedio MR, Brandvain Y, Dhole S, et al.</span>
+    <span class="ref-title"> Not just a theory — the utility of mathematical models in evolutionary biology. </span>
+    <em>PLoS Biology</em> 12(12):e1002017 (2014).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1371/journal.pbio.1002017" target="_blank" rel="noopener">10.1371/journal.pbio.1002017</a> · 為什麼數學模型不該被視為「只是理論」</span><span data-lang="en">DOI: <a href="https://doi.org/10.1371/journal.pbio.1002017" target="_blank" rel="noopener">10.1371/journal.pbio.1002017</a> · why mathematical models should not be dismissed as "just theory".</span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER</span>
+    <span class="ref-author">Robert C, Casella G.</span>
+    <span class="ref-title"> A Short History of Markov Chain Monte Carlo: Subjective Recollections from Incomplete Data. </span>
+    <em>Statistical Science</em> 26(1):102–115 (2011).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1214/10-STS351" target="_blank" rel="noopener">10.1214/10-STS351</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1214/10-STS351" target="_blank" rel="noopener">10.1214/10-STS351</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 2 ============= -->
+<section class="section section-anchor" id="ch2">
+<div class="section-label" data-zh="Chapter 2" data-en="Chapter 2">Chapter 2</div>
+<h2 data-zh="🎰 隨機數與機率分布 (Random Numbers &amp; Distributions)" data-en="🎰 Random Numbers & Probability Distributions">🎰 隨機數與機率分布 (Random Numbers &amp; Distributions)</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · Mersenne Twister</span>
+    <span class="ref-author">Matsumoto M, Nishimura T.</span>
+    <span class="ref-title"> Mersenne Twister: A 623-dimensionally equidistributed uniform pseudo-random number generator. </span>
+    <em>ACM Trans Model Comput Simul</em> 8(1):3–30 (1998). <strong>(R / Python 預設 PRNG)</strong>
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1145/272991.272995" target="_blank" rel="noopener">10.1145/272991.272995</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1145/272991.272995" target="_blank" rel="noopener">10.1145/272991.272995</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · PCG (NumPy default)</span>
+    <span class="ref-author">O'Neill ME.</span>
+    <span class="ref-title"> PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation. </span>
+    <em>Tech report</em>, Harvey Mudd College (2014).
+    <span class="ref-meta"><span data-lang="zh"><a href="https://www.pcg-random.org/paper.html" target="_blank" rel="noopener">pcg-random.org/paper</a></span><span data-lang="en"><a href="https://www.pcg-random.org/paper.html" target="_blank" rel="noopener">pcg-random.org/paper</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · ZINB / NB 重新檢視</span>
+    <span class="ref-author">Townes FW, Hicks SC, Aryee MJ, Irizarry RA.</span>
+    <span class="ref-title"> Feature selection and dimension reduction for single-cell RNA-Seq based on a multinomial model. </span>
+    <em>Genome Biology</em> 20:295 (2019).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-019-1861-6" target="_blank" rel="noopener">10.1186/s13059-019-1861-6</a> · 證明現代 10x 資料不需 ZINB</span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-019-1861-6" target="_blank" rel="noopener">10.1186/s13059-019-1861-6</a> · shows that modern 10x data do not require a ZINB model.</span></span>
+  </li>
+  <li>
+    <span class="ref-tag book">📚 REF</span>
+    <span class="ref-author">Devroye L.</span>
+    <span class="ref-title"> Non-Uniform Random Variate Generation. </span>
+    <em>Springer</em> (1986). 線上免費版：<a href="http://luc.devroye.org/rnbookindex.html" target="_blank" rel="noopener">luc.devroye.org/rnbookindex.html</a>
+    <span class="ref-meta"><span data-lang="zh">所有常見分布的抽樣演算法（Gamma、Beta、Dirichlet 等）。</span><span data-lang="en">Sampling algorithms for all common distributions (Gamma, Beta, Dirichlet, and others).</span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 3 ============= -->
+<section class="section section-anchor" id="ch3">
+<div class="section-label" data-zh="Chapter 3" data-en="Chapter 3">Chapter 3</div>
+<h2 data-zh="📐 Monte Carlo 方法" data-en="📐 Monte Carlo Methods">📐 Monte Carlo 方法</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · Metropolis-Hastings 原始</span>
+    <span class="ref-author">Metropolis N, Rosenbluth AW, Rosenbluth MN, Teller AH, Teller E.</span>
+    <span class="ref-title"> Equation of state calculations by fast computing machines. </span>
+    <em>J Chem Phys</em> 21:1087–1092 (1953).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1063/1.1699114" target="_blank" rel="noopener">10.1063/1.1699114</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1063/1.1699114" target="_blank" rel="noopener">10.1063/1.1699114</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · Hastings 推廣</span>
+    <span class="ref-author">Hastings WK.</span>
+    <span class="ref-title"> Monte Carlo sampling methods using Markov chains and their applications. </span>
+    <em>Biometrika</em> 57(1):97–109 (1970).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/biomet/57.1.97" target="_blank" rel="noopener">10.1093/biomet/57.1.97</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/biomet/57.1.97" target="_blank" rel="noopener">10.1093/biomet/57.1.97</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · NUTS</span>
+    <span class="ref-author">Hoffman MD, Gelman A.</span>
+    <span class="ref-title"> The No-U-Turn Sampler: Adaptively Setting Path Lengths in Hamiltonian Monte Carlo. </span>
+    <em>JMLR</em> 15:1593–1623 (2014).
+    <span class="ref-meta"><span data-lang="zh"><a href="https://www.jmlr.org/papers/v15/hoffman14a.html" target="_blank" rel="noopener">jmlr.org/papers/v15/hoffman14a.html</a></span><span data-lang="en"><a href="https://www.jmlr.org/papers/v15/hoffman14a.html" target="_blank" rel="noopener">jmlr.org/papers/v15/hoffman14a.html</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · HMC</span>
+    <span class="ref-author">Duane S, Kennedy AD, Pendleton BJ, Roweth D.</span>
+    <span class="ref-title"> Hybrid Monte Carlo. </span>
+    <em>Physics Letters B</em> 195(2):216–222 (1987).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1016/0370-2693(87)91197-X" target="_blank" rel="noopener">10.1016/0370-2693(87)91197-X</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1016/0370-2693(87)91197-X" target="_blank" rel="noopener">10.1016/0370-2693(87)91197-X</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag bestp">⭐ TUTORIAL</span>
+    <span class="ref-author">Betancourt M.</span>
+    <span class="ref-title"> A Conceptual Introduction to Hamiltonian Monte Carlo. </span>
+    <em>arXiv</em> 1701.02434 (2017).
+    <span class="ref-meta"><span data-lang="zh"><a href="https://arxiv.org/abs/1701.02434" target="_blank" rel="noopener">arxiv.org/abs/1701.02434</a> · 直觀理解 HMC / NUTS 的最佳資源</span><span data-lang="en"><a href="https://arxiv.org/abs/1701.02434" target="_blank" rel="noopener">arxiv.org/abs/1701.02434</a> · the best resource for intuitively understanding HMC and NUTS.</span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 4 ============= -->
+<section class="section section-anchor" id="ch4">
+<div class="section-label" data-zh="Chapter 4" data-en="Chapter 4">Chapter 4</div>
+<h2 data-zh="🔁 Bootstrap 與重抽樣" data-en="🔁 Bootstrap & Resampling">🔁 Bootstrap 與重抽樣</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · Bootstrap 原始</span>
+    <span class="ref-author">Efron B.</span>
+    <span class="ref-title"> Bootstrap methods: another look at the jackknife. </span>
+    <em>Annals of Statistics</em> 7(1):1–26 (1979).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1214/aos/1176344552" target="_blank" rel="noopener">10.1214/aos/1176344552</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1214/aos/1176344552" target="_blank" rel="noopener">10.1214/aos/1176344552</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag book">📚 BOOK</span>
+    <span class="ref-author">Efron B, Tibshirani RJ.</span>
+    <span class="ref-title"> An Introduction to the Bootstrap. </span>
+    <em>Chapman &amp; Hall</em> (1993).
+    <span class="ref-meta"><span data-lang="zh">經典教科書，含 BCa、permutation、jackknife 詳述。</span><span data-lang="en">Classic textbook with detailed treatment of BCa, permutation, and jackknife.</span></span>
+  </li>
+  <li>
+    <span class="ref-tag book">📚 BOOK</span>
+    <span class="ref-author">Davison AC, Hinkley DV.</span>
+    <span class="ref-title"> Bootstrap Methods and their Application. </span>
+    <em>Cambridge University Press</em> (1997).
+    <span class="ref-meta"><span data-lang="zh">R 套件 boot 的理論基礎。</span><span data-lang="en">Theoretical foundation of the R boot package.</span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC · R</span>
+    <span class="ref-title"><span data-lang="zh">boot package · boot()、boot.ci(type=c("perc","basic","bca"))。</span><span data-lang="en">boot package · boot(), boot.ci(type=c("perc","basic","bca")).</span></span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://cran.r-project.org/package=boot" target="_blank" rel="noopener">CRAN: boot</a></span><span data-lang="en"><a href="https://cran.r-project.org/package=boot" target="_blank" rel="noopener">CRAN: boot</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC · Python</span>
+    <span class="ref-title"><span data-lang="zh">scipy.stats.bootstrap · BCa / percentile 都支援；scipy.stats.permutation_test。</span><span data-lang="en">scipy.stats.bootstrap · supports both BCa and percentile; plus scipy.stats.permutation_test.</span></span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html" target="_blank" rel="noopener">scipy.stats.bootstrap</a></span><span data-lang="en"><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html" target="_blank" rel="noopener">scipy.stats.bootstrap</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 5 ============= -->
+<section class="section section-anchor" id="ch5">
+<div class="section-label" data-zh="Chapter 5" data-en="Chapter 5">Chapter 5</div>
+<h2 data-zh="⚖️ 檢定力與樣本數 (Power Analysis)" data-en="⚖️ Power & Sample Size (Power Analysis)">⚖️ 檢定力與樣本數 (Power Analysis)</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag book">📚 BOOK</span>
+    <span class="ref-author">Cohen J.</span>
+    <span class="ref-title"> Statistical Power Analysis for the Behavioral Sciences (2nd ed.). </span>
+    <em>Routledge</em> (1988).
+    <span class="ref-meta"><span data-lang="zh">d=0.2/0.5/0.8 三檔效應大小慣例的來源。</span><span data-lang="en">d=0.2/0.5/0.8</span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · powsimR</span>
+    <span class="ref-author">Vieth B, Ziegenhain C, Parekh S, Enard W, Hellmann I.</span>
+    <span class="ref-title"> powsimR: Power analysis for bulk and single cell RNA-seq experiments. </span>
+    <em>Bioinformatics</em> 33(21):3486–3488 (2017).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/bioinformatics/btx435" target="_blank" rel="noopener">10.1093/bioinformatics/btx435</a> · GitHub <a href="https://github.com/bvieth/powsimR" target="_blank" rel="noopener">bvieth/powsimR</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/bioinformatics/btx435" target="_blank" rel="noopener">10.1093/bioinformatics/btx435</a> GitHub <a href="https://github.com/bvieth/powsimR" target="_blank" rel="noopener">bvieth/powsimR</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · scPower</span>
+    <span class="ref-author">Schmid KT, Höllbacher B, Cruceanu C, et al.</span>
+    <span class="ref-title"> scPower accelerates and optimizes the design of multi-sample single cell transcriptomic studies. </span>
+    <em>Nature Communications</em> 12:6625 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41467-021-26779-7" target="_blank" rel="noopener">10.1038/s41467-021-26779-7</a> · GitHub <a href="https://github.com/heiniglab/scPower" target="_blank" rel="noopener">heiniglab/scPower</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41467-021-26779-7" target="_blank" rel="noopener">10.1038/s41467-021-26779-7</a> GitHub <a href="https://github.com/heiniglab/scPower" target="_blank" rel="noopener">heiniglab/scPower</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · Pseudo-replication</span>
+    <span class="ref-author">Squair JW, Gautier M, Kathe C, et al.</span>
+    <span class="ref-title"> Confronting false discoveries in single-cell differential expression. </span>
+    <em>Nature Communications</em> 12:5692 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41467-021-25960-2" target="_blank" rel="noopener">10.1038/s41467-021-25960-2</a> · per-cell test 為什麼錯</span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41467-021-25960-2" target="_blank" rel="noopener">10.1038/s41467-021-25960-2</a> per-cell test</span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · simr (GLMM power)</span>
+    <span class="ref-author">Green P, MacLeod CJ.</span>
+    <span class="ref-title"> SIMR: an R package for power analysis of generalised linear mixed models by simulation. </span>
+    <em>Methods Ecol Evol</em> 7(4):493–498 (2016).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1111/2041-210X.12504" target="_blank" rel="noopener">10.1111/2041-210X.12504</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1111/2041-210X.12504" target="_blank" rel="noopener">10.1111/2041-210X.12504</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC · R</span>
+    <span class="ref-title">pwr package · Cohen 框架下的解析 power 計算。</span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://cran.r-project.org/package=pwr" target="_blank" rel="noopener">CRAN: pwr</a></span><span data-lang="en"><a href="https://cran.r-project.org/package=pwr" target="_blank" rel="noopener">CRAN: pwr</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 6 ============= -->
+<section class="section section-anchor" id="ch6">
+<div class="section-label">Chapter 6</div>
+<h2 data-zh="📉 ODE 動力學模型" data-en="📉 ODE Kinetic Models">📉 ODE 動力學模型</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · SIR 模型</span>
+    <span class="ref-author">Kermack WO, McKendrick AG.</span>
+    <span class="ref-title"> A contribution to the mathematical theory of epidemics. </span>
+    <em>Proc R Soc A</em> 115(772):700–721 (1927).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1098/rspa.1927.0118" target="_blank" rel="noopener">10.1098/rspa.1927.0118</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1098/rspa.1927.0118" target="_blank" rel="noopener">10.1098/rspa.1927.0118</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · FitzHugh-Nagumo</span>
+    <span class="ref-author">FitzHugh R.</span>
+    <span class="ref-title"> Impulses and physiological states in theoretical models of nerve membrane. </span>
+    <em>Biophysical Journal</em> 1(6):445–466 (1961).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1016/S0006-3495(61)86902-6" target="_blank" rel="noopener">10.1016/S0006-3495(61)86902-6</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1016/S0006-3495(61)86902-6" target="_blank" rel="noopener">10.1016/S0006-3495(61)86902-6</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · COPASI</span>
+    <span class="ref-author">Hoops S, Sahle S, Gauges R, et al.</span>
+    <span class="ref-title"> COPASI — a COmplex PAthway SImulator. </span>
+    <em>Bioinformatics</em> 22(24):3067–3074 (2006).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/bioinformatics/btl485" target="_blank" rel="noopener">10.1093/bioinformatics/btl485</a> · 官網 <a href="https://copasi.org/" target="_blank" rel="noopener">copasi.org</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/bioinformatics/btl485" target="_blank" rel="noopener">10.1093/bioinformatics/btl485</a> <a href="https://copasi.org/" target="_blank" rel="noopener">copasi.org</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · Tellurium / libRoadRunner</span>
+    <span class="ref-author">Choi K, Medley JK, König M, et al.</span>
+    <span class="ref-title"> Tellurium: An extensible Python-based modeling environment for systems and synthetic biology. </span>
+    <em>Biosystems</em> 171:74–79 (2018).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1016/j.biosystems.2018.07.006" target="_blank" rel="noopener">10.1016/j.biosystems.2018.07.006</a> · GitHub <a href="https://github.com/sys-bio/tellurium" target="_blank" rel="noopener">sys-bio/tellurium</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1016/j.biosystems.2018.07.006" target="_blank" rel="noopener">10.1016/j.biosystems.2018.07.006</a> GitHub <a href="https://github.com/sys-bio/tellurium" target="_blank" rel="noopener">sys-bio/tellurium</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag book">📚 BOOK</span>
+    <span class="ref-author">Goldbeter A.</span>
+    <span class="ref-title"> Biochemical Oscillations and Cellular Rhythms. </span>
+    <em>Cambridge University Press</em> (1996).
+    <span class="ref-meta"><span data-lang="zh">生化振盪器（晝夜節律、cell cycle、Ca²⁺）模型的權威。</span><span data-lang="en">cell cycle Ca²⁺</span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 7 ============= -->
+<section class="section section-anchor" id="ch7">
+<div class="section-label">Chapter 7</div>
+<h2 data-zh="⚡ Gillespie 隨機模擬" data-en="⚡ Gillespie Stochastic Simulation">⚡ Gillespie 隨機模擬</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · SSA 奠基</span>
+    <span class="ref-author">Gillespie DT.</span>
+    <span class="ref-title"> Exact stochastic simulation of coupled chemical reactions. </span>
+    <em>J Phys Chem</em> 81(25):2340–2361 (1977).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1021/j100540a008" target="_blank" rel="noopener">10.1021/j100540a008</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1021/j100540a008" target="_blank" rel="noopener">10.1021/j100540a008</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · Tau-leaping</span>
+    <span class="ref-author">Gillespie DT.</span>
+    <span class="ref-title"> Approximate accelerated stochastic simulation of chemically reacting systems. </span>
+    <em>J Chem Phys</em> 115(4):1716–1733 (2001).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1063/1.1378322" target="_blank" rel="noopener">10.1063/1.1378322</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1063/1.1378322" target="_blank" rel="noopener">10.1063/1.1378322</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · CME 綜述</span>
+    <span class="ref-author">Gillespie DT.</span>
+    <span class="ref-title"> Stochastic Simulation of Chemical Kinetics. </span>
+    <em>Annu Rev Phys Chem</em> 58:35–55 (2007).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1146/annurev.physchem.58.032806.104637" target="_blank" rel="noopener">10.1146/annurev.physchem.58.032806.104637</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1146/annurev.physchem.58.032806.104637" target="_blank" rel="noopener">10.1146/annurev.physchem.58.032806.104637</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · StochKit2</span>
+    <span class="ref-author">Sanft KR, Wu S, Roh M, et al.</span>
+    <span class="ref-title"> StochKit2: software for discrete stochastic simulation of biochemical systems with events. </span>
+    <em>Bioinformatics</em> 27(17):2457–2458 (2011).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/bioinformatics/btr401" target="_blank" rel="noopener">10.1093/bioinformatics/btr401</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/bioinformatics/btr401" target="_blank" rel="noopener">10.1093/bioinformatics/btr401</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · BioNetGen</span>
+    <span class="ref-author">Harris LA, Hogg JS, Tapia JJ, et al.</span>
+    <span class="ref-title"> BioNetGen 2.2: advances in rule-based modeling. </span>
+    <em>Bioinformatics</em> 32(21):3366–3368 (2016).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/bioinformatics/btw469" target="_blank" rel="noopener">10.1093/bioinformatics/btw469</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/bioinformatics/btw469" target="_blank" rel="noopener">10.1093/bioinformatics/btw469</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · 兩態 bursting</span>
+    <span class="ref-author">Raj A, Peskin CS, Tranchina D, Vargas DY, Tyagi S.</span>
+    <span class="ref-title"> Stochastic mRNA synthesis in mammalian cells. </span>
+    <em>PLoS Biology</em> 4(10):e309 (2006).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1371/journal.pbio.0040309" target="_blank" rel="noopener">10.1371/journal.pbio.0040309</a> · bursting 現象的奠基實驗</span><span data-lang="en">DOI: <a href="https://doi.org/10.1371/journal.pbio.0040309" target="_blank" rel="noopener">10.1371/journal.pbio.0040309</a> bursting</span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 8 ============= -->
+<section class="section section-anchor" id="ch8">
+<div class="section-label">Chapter 8</div>
+<h2 data-zh="🕸️ 基因調控網路 與 Boolean Networks" data-en="🕸️ Gene Regulatory Networks & Boolean Networks">🕸️ 基因調控網路 與 Boolean Networks</h2>
+
+<h3>Boolean Network</h3>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · Kauffman 奠基</span>
+    <span class="ref-author">Kauffman SA.</span>
+    <span class="ref-title"> Metabolic stability and epigenesis in randomly constructed genetic nets. </span>
+    <em>J Theor Biol</em> 22(3):437–467 (1969).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1016/0022-5193(69)90015-0" target="_blank" rel="noopener">10.1016/0022-5193(69)90015-0</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1016/0022-5193(69)90015-0" target="_blank" rel="noopener">10.1016/0022-5193(69)90015-0</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · BoolNet</span>
+    <span class="ref-author">Müssel C, Hopfensitz M, Kestler HA.</span>
+    <span class="ref-title"> BoolNet—an R package for generation, reconstruction and analysis of Boolean networks. </span>
+    <em>Bioinformatics</em> 26(10):1378–1380 (2010).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/bioinformatics/btq124" target="_blank" rel="noopener">10.1093/bioinformatics/btq124</a> · CRAN <a href="https://cran.r-project.org/package=BoolNet" target="_blank" rel="noopener">BoolNet</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/bioinformatics/btq124" target="_blank" rel="noopener">10.1093/bioinformatics/btq124</a> CRAN <a href="https://cran.r-project.org/package=BoolNet" target="_blank" rel="noopener">BoolNet</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · MaBoSS</span>
+    <span class="ref-author">Stoll G, Caron B, Viara E, et al.</span>
+    <span class="ref-title"> MaBoSS 2.0: an environment for stochastic Boolean modeling. </span>
+    <em>Bioinformatics</em> 33(14):2226–2228 (2017).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/bioinformatics/btx123" target="_blank" rel="noopener">10.1093/bioinformatics/btx123</a> · 官網 <a href="https://maboss.curie.fr/" target="_blank" rel="noopener">maboss.curie.fr</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/bioinformatics/btx123" target="_blank" rel="noopener">10.1093/bioinformatics/btx123</a> <a href="https://maboss.curie.fr/" target="_blank" rel="noopener">maboss.curie.fr</a></span></span>
+  </li>
+</ul>
+
+<h3 data-zh="GRN 推論" data-en="GRN Inference">GRN 推論</h3>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · GENIE3</span>
+    <span class="ref-author">Huynh-Thu VA, Irrthum A, Wehenkel L, Geurts P.</span>
+    <span class="ref-title"> Inferring Regulatory Networks from Expression Data Using Tree-Based Methods. </span>
+    <em>PLoS ONE</em> 5(9):e12776 (2010).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1371/journal.pone.0012776" target="_blank" rel="noopener">10.1371/journal.pone.0012776</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1371/journal.pone.0012776" target="_blank" rel="noopener">10.1371/journal.pone.0012776</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · SCENIC</span>
+    <span class="ref-author">Aibar S, González-Blas CB, Moerman T, et al.</span>
+    <span class="ref-title"> SCENIC: single-cell regulatory network inference and clustering. </span>
+    <em>Nature Methods</em> 14:1083–1086 (2017).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/nmeth.4463" target="_blank" rel="noopener">10.1038/nmeth.4463</a> · <a href="https://scenic.aertslab.org/" target="_blank" rel="noopener">scenic.aertslab.org</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/nmeth.4463" target="_blank" rel="noopener">10.1038/nmeth.4463</a> <a href="https://scenic.aertslab.org/" target="_blank" rel="noopener">scenic.aertslab.org</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · CellOracle</span>
+    <span class="ref-author">Kamimoto K, Stringa B, Hoffmann CM, et al.</span>
+    <span class="ref-title"> Dissecting cell identity via network inference and in silico gene perturbation. </span>
+    <em>Nature</em> 614:742–751 (2023).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41586-022-05688-9" target="_blank" rel="noopener">10.1038/s41586-022-05688-9</a> · GitHub <a href="https://github.com/morris-lab/CellOracle" target="_blank" rel="noopener">morris-lab/CellOracle</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41586-022-05688-9" target="_blank" rel="noopener">10.1038/s41586-022-05688-9</a> GitHub <a href="https://github.com/morris-lab/CellOracle" target="_blank" rel="noopener">morris-lab/CellOracle</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag bench">BENCH · BEELINE</span>
+    <span class="ref-author">Pratapa A, Jalihal AP, Law JN, Bharadwaj A, Murali TM.</span>
+    <span class="ref-title"> Benchmarking algorithms for gene regulatory network inference from single-cell transcriptomic data. </span>
+    <em>Nature Methods</em> 17:147–154 (2020).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41592-019-0690-6" target="_blank" rel="noopener">10.1038/s41592-019-0690-6</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41592-019-0690-6" target="_blank" rel="noopener">10.1038/s41592-019-0690-6</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 9 ============= -->
+<section class="section section-anchor" id="ch9">
+<div class="section-label">Chapter 9</div>
+<h2 data-zh="🧫 scRNA-seq 數據模擬" data-en="🧫 scRNA-seq Data Simulation">🧫 scRNA-seq 數據模擬</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · Splatter</span>
+    <span class="ref-author">Zappia L, Phipson B, Oshlack A.</span>
+    <span class="ref-title"> Splatter: simulation of single-cell RNA sequencing data. </span>
+    <em>Genome Biology</em> 18:174 (2017).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-017-1305-0" target="_blank" rel="noopener">10.1186/s13059-017-1305-0</a> · GitHub <a href="https://github.com/Oshlack/splatter" target="_blank" rel="noopener">Oshlack/splatter</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-017-1305-0" target="_blank" rel="noopener">10.1186/s13059-017-1305-0</a> GitHub <a href="https://github.com/Oshlack/splatter" target="_blank" rel="noopener">Oshlack/splatter</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · scDesign2</span>
+    <span class="ref-author">Sun T, Song D, Li WV, Li JJ.</span>
+    <span class="ref-title"> scDesign2: a transparent simulator that generates high-fidelity single-cell gene expression count data with gene correlations captured. </span>
+    <em>Genome Biology</em> 22:163 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-021-02367-2" target="_blank" rel="noopener">10.1186/s13059-021-02367-2</a> · GitHub <a href="https://github.com/JSB-UCLA/scDesign2" target="_blank" rel="noopener">JSB-UCLA/scDesign2</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-021-02367-2" target="_blank" rel="noopener">10.1186/s13059-021-02367-2</a> GitHub <a href="https://github.com/JSB-UCLA/scDesign2" target="_blank" rel="noopener">JSB-UCLA/scDesign2</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · scDesign3</span>
+    <span class="ref-author">Song D, Wang Q, Yan G, Liu T, Sun T, Li JJ.</span>
+    <span class="ref-title"> scDesign3 generates realistic in silico data for multimodal single-cell and spatial omics. </span>
+    <em>Nature Biotechnology</em> 42:247–252 (2024).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41587-023-01772-1" target="_blank" rel="noopener">10.1038/s41587-023-01772-1</a> · GitHub <a href="https://github.com/SONGDONGYUAN1994/scDesign3" target="_blank" rel="noopener">SONGDONGYUAN1994/scDesign3</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41587-023-01772-1" target="_blank" rel="noopener">10.1038/s41587-023-01772-1</a> GitHub <a href="https://github.com/SONGDONGYUAN1994/scDesign3" target="_blank" rel="noopener">SONGDONGYUAN1994/scDesign3</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · SymSim</span>
+    <span class="ref-author">Zhang X, Xu C, Yosef N.</span>
+    <span class="ref-title"> Simulating multiple faceted variability in single cell RNA sequencing. </span>
+    <em>Nature Communications</em> 10:2611 (2019).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41467-019-10500-w" target="_blank" rel="noopener">10.1038/s41467-019-10500-w</a> · GitHub <a href="https://github.com/YosefLab/SymSim" target="_blank" rel="noopener">YosefLab/SymSim</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41467-019-10500-w" target="_blank" rel="noopener">10.1038/s41467-019-10500-w</a> GitHub <a href="https://github.com/YosefLab/SymSim" target="_blank" rel="noopener">YosefLab/SymSim</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · muscat</span>
+    <span class="ref-author">Crowell HL, Soneson C, Germain PL, et al.</span>
+    <span class="ref-title"> muscat detects subpopulation-specific state transitions from multi-sample multi-condition single-cell transcriptomics data. </span>
+    <em>Nature Communications</em> 11:6077 (2020).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41467-020-19894-4" target="_blank" rel="noopener">10.1038/s41467-020-19894-4</a> · GitHub <a href="https://github.com/HelenaLC/muscat" target="_blank" rel="noopener">HelenaLC/muscat</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41467-020-19894-4" target="_blank" rel="noopener">10.1038/s41467-020-19894-4</a> GitHub <a href="https://github.com/HelenaLC/muscat" target="_blank" rel="noopener">HelenaLC/muscat</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · splatPop</span>
+    <span class="ref-author">Azodi CB, Zappia L, Oshlack A, McCarthy DJ.</span>
+    <span class="ref-title"> splatPop: simulating population scale single-cell RNA sequencing data. </span>
+    <em>Genome Biology</em> 22:341 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-021-02546-1" target="_blank" rel="noopener">10.1186/s13059-021-02546-1</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-021-02546-1" target="_blank" rel="noopener">10.1186/s13059-021-02546-1</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · SPARSim</span>
+    <span class="ref-author">Baruzzo G, Patuzzi I, Di Camillo B.</span>
+    <span class="ref-title"> SPARSim single cell: a count data simulator for scRNA-seq data. </span>
+    <em>Bioinformatics</em> 36(5):1468–1475 (2020).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/bioinformatics/btz752" target="_blank" rel="noopener">10.1093/bioinformatics/btz752</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/bioinformatics/btz752" target="_blank" rel="noopener">10.1093/bioinformatics/btz752</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag bench">BENCH · SimBench</span>
+    <span class="ref-author">Cao Y, Yang P, Yang JYH.</span>
+    <span class="ref-title"> A benchmark study of simulation methods for single-cell RNA sequencing data. </span>
+    <em>Nature Communications</em> 12:6911 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41467-021-27130-w" target="_blank" rel="noopener">10.1038/s41467-021-27130-w</a> · simulator-dependent ranking 警示</span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41467-021-27130-w" target="_blank" rel="noopener">10.1038/s41467-021-27130-w</a> simulator-dependent ranking</span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 10 ============= -->
+<section class="section section-anchor" id="ch10">
+<div class="section-label">Chapter 10</div>
+<h2 data-zh="🛤️ 軌跡與發育模擬" data-en="🛤️ Trajectory & Developmental Simulation">🛤️ 軌跡與發育模擬</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · dyngen</span>
+    <span class="ref-author">Cannoodt R, Saelens W, Deconinck L, Saeys Y.</span>
+    <span class="ref-title"> Spearheading future omics analyses using dyngen, a multi-modal simulator of single cells. </span>
+    <em>Nature Communications</em> 12:3942 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41467-021-24152-2" target="_blank" rel="noopener">10.1038/s41467-021-24152-2</a> · 文件 <a href="https://dyngen.dynverse.org/" target="_blank" rel="noopener">dyngen.dynverse.org</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41467-021-24152-2" target="_blank" rel="noopener">10.1038/s41467-021-24152-2</a> <a href="https://dyngen.dynverse.org/" target="_blank" rel="noopener">dyngen.dynverse.org</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · PROSSTT</span>
+    <span class="ref-author">Papadopoulos N, Gonzalo PR, Söding J.</span>
+    <span class="ref-title"> PROSSTT: probabilistic simulation of single-cell RNA-seq data for complex differentiation processes. </span>
+    <em>Bioinformatics</em> 35(18):3517–3519 (2019).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1093/bioinformatics/btz078" target="_blank" rel="noopener">10.1093/bioinformatics/btz078</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1093/bioinformatics/btz078" target="_blank" rel="noopener">10.1093/bioinformatics/btz078</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag bench">BENCH · dynbenchmark</span>
+    <span class="ref-author">Saelens W, Cannoodt R, Todorov H, Saeys Y.</span>
+    <span class="ref-title"> A comparison of single-cell trajectory inference methods. </span>
+    <em>Nature Biotechnology</em> 37:547–554 (2019).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41587-019-0071-9" target="_blank" rel="noopener">10.1038/s41587-019-0071-9</a> · Hub <a href="https://dynverse.org" target="_blank" rel="noopener">dynverse.org</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41587-019-0071-9" target="_blank" rel="noopener">10.1038/s41587-019-0071-9</a> Hub <a href="https://dynverse.org" target="_blank" rel="noopener">dynverse.org</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · RNA velocity 原始</span>
+    <span class="ref-author">La Manno G, Soldatov R, Zeisel A, et al.</span>
+    <span class="ref-title"> RNA velocity of single cells. </span>
+    <em>Nature</em> 560:494–498 (2018).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41586-018-0414-6" target="_blank" rel="noopener">10.1038/s41586-018-0414-6</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41586-018-0414-6" target="_blank" rel="noopener">10.1038/s41586-018-0414-6</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · scVelo</span>
+    <span class="ref-author">Bergen V, Lange M, Peidli S, Wolf FA, Theis FJ.</span>
+    <span class="ref-title"> Generalizing RNA velocity to transient cell states through dynamical modeling. </span>
+    <em>Nature Biotechnology</em> 38:1408–1414 (2020).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41587-020-0591-3" target="_blank" rel="noopener">10.1038/s41587-020-0591-3</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41587-020-0591-3" target="_blank" rel="noopener">10.1038/s41587-020-0591-3</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · velocity 方法論反思</span>
+    <span class="ref-author">Gorin G, Fang M, Chari T, Pachter L.</span>
+    <span class="ref-title"> RNA velocity unraveled. </span>
+    <em>PLoS Computational Biology</em> 18(9):e1010492 (2022).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1371/journal.pcbi.1010492" target="_blank" rel="noopener">10.1371/journal.pcbi.1010492</a> · 用模擬證明 velocity 假設常被破壞</span><span data-lang="en">DOI: <a href="https://doi.org/10.1371/journal.pcbi.1010492" target="_blank" rel="noopener">10.1371/journal.pcbi.1010492</a> velocity</span></span>
+  </li>
+  <li>
+    <span class="ref-tag doc">DOC</span>
+    <span class="ref-title">dyntoy · dynverse 的玩具 trajectory 產生器。</span>
+    <span class="ref-meta"><span data-lang="zh"><a href="https://github.com/dynverse/dyntoy" target="_blank" rel="noopener">github.com/dynverse/dyntoy</a></span><span data-lang="en"><a href="https://github.com/dynverse/dyntoy" target="_blank" rel="noopener">github.com/dynverse/dyntoy</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 11 ============= -->
+<section class="section section-anchor" id="ch11">
+<div class="section-label">Chapter 11</div>
+<h2 data-zh="🗺️ 空間 / 多體學模擬" data-en="🗺️ Spatial & Multi-Omics Simulation">🗺️ 空間 / 多體學模擬</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · SRTsim</span>
+    <span class="ref-author">Zhu J, Shang L, Zhou X.</span>
+    <span class="ref-title"> SRTsim: spatial pattern preserving simulations for spatially resolved transcriptomics. </span>
+    <em>Genome Biology</em> 24:39 (2023).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-023-02879-z" target="_blank" rel="noopener">10.1186/s13059-023-02879-z</a> · <a href="https://lulushang.org/papers/SRTsim" target="_blank" rel="noopener">lulushang.org/papers/SRTsim</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-023-02879-z" target="_blank" rel="noopener">10.1186/s13059-023-02879-z</a> <a href="https://lulushang.org/papers/SRTsim" target="_blank" rel="noopener">lulushang.org/papers/SRTsim</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · scMultiSim</span>
+    <span class="ref-author">Li H, Zhang Z, Squires M, Chen X, Zhang X.</span>
+    <span class="ref-title"> scMultiSim simulates biologically relevant single-cell multi-modal data. </span>
+    <em>Nature Methods</em> (2025).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41592-025-02651-0" target="_blank" rel="noopener">10.1038/s41592-025-02651-0</a> · Bioconductor <a href="https://bioconductor.org/packages/release/bioc/html/scMultiSim.html" target="_blank" rel="noopener">scMultiSim</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41592-025-02651-0" target="_blank" rel="noopener">10.1038/s41592-025-02651-0</a> Bioconductor <a href="https://bioconductor.org/packages/release/bioc/html/scMultiSim.html" target="_blank" rel="noopener">scMultiSim</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · spaSim / SPIAT</span>
+    <span class="ref-author">Feng Y, Yang T, Zhu J, et al.</span>
+    <span class="ref-title"> Spatial analysis with SPIAT and spaSim to characterize and simulate tissue microenvironments. </span>
+    <em>Nature Communications</em> 14:2697 (2023).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41467-023-37822-0" target="_blank" rel="noopener">10.1038/s41467-023-37822-0</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41467-023-37822-0" target="_blank" rel="noopener">10.1038/s41467-023-37822-0</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · SpatialDE (SVG)</span>
+    <span class="ref-author">Svensson V, Teichmann SA, Stegle O.</span>
+    <span class="ref-title"> SpatialDE: identification of spatially variable genes. </span>
+    <em>Nature Methods</em> 15:343–346 (2018).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/nmeth.4636" target="_blank" rel="noopener">10.1038/nmeth.4636</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/nmeth.4636" target="_blank" rel="noopener">10.1038/nmeth.4636</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · SPARK-X</span>
+    <span class="ref-author">Zhu J, Sun S, Zhou X.</span>
+    <span class="ref-title"> SPARK-X: non-parametric modeling enables scalable and robust detection of spatial expression patterns. </span>
+    <em>Genome Biology</em> 22:184 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-021-02404-0" target="_blank" rel="noopener">10.1186/s13059-021-02404-0</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-021-02404-0" target="_blank" rel="noopener">10.1186/s13059-021-02404-0</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · cell2location (deconvolution)</span>
+    <span class="ref-author">Kleshchevnikov V, Shmatko A, Dann E, et al.</span>
+    <span class="ref-title"> Cell2location maps fine-grained cell types in spatial transcriptomics. </span>
+    <em>Nature Biotechnology</em> 40:661–671 (2022).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41587-021-01139-4" target="_blank" rel="noopener">10.1038/s41587-021-01139-4</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41587-021-01139-4" target="_blank" rel="noopener">10.1038/s41587-021-01139-4</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · RCTD</span>
+    <span class="ref-author">Cable DM, Murray E, Zou LS, et al.</span>
+    <span class="ref-title"> Robust decomposition of cell type mixtures in spatial transcriptomics. </span>
+    <em>Nature Biotechnology</em> 40:517–526 (2022).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41587-021-00830-w" target="_blank" rel="noopener">10.1038/s41587-021-00830-w</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41587-021-00830-w" target="_blank" rel="noopener">10.1038/s41587-021-00830-w</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 12 ============= -->
+<section class="section section-anchor" id="ch12">
+<div class="section-label">Chapter 12</div>
+<h2 data-zh="🏆 Benchmark 設計與評估" data-en="🏆 Benchmark Design & Evaluation">🏆 Benchmark 設計與評估</h2>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · Open Problems</span>
+    <span class="ref-author">Luecken MD, Burkhardt DB, Cannoodt R, et al.</span>
+    <span class="ref-title"> Open Problems in Single-Cell Analysis. </span>
+    <em>Nature Biotechnology</em> 43:1035–1040 (2025).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41587-025-02694-w" target="_blank" rel="noopener">10.1038/s41587-025-02694-w</a> · 平台 <a href="https://openproblems.bio" target="_blank" rel="noopener">openproblems.bio</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41587-025-02694-w" target="_blank" rel="noopener">10.1038/s41587-025-02694-w</a> <a href="https://openproblems.bio" target="_blank" rel="noopener">openproblems.bio</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · BH-FDR</span>
+    <span class="ref-author">Benjamini Y, Hochberg Y.</span>
+    <span class="ref-title"> Controlling the false discovery rate: a practical and powerful approach to multiple testing. </span>
+    <em>J R Stat Soc B</em> 57(1):289–300 (1995).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1111/j.2517-6161.1995.tb02031.x" target="_blank" rel="noopener">10.1111/j.2517-6161.1995.tb02031.x</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1111/j.2517-6161.1995.tb02031.x" target="_blank" rel="noopener">10.1111/j.2517-6161.1995.tb02031.x</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · Storey q-value</span>
+    <span class="ref-author">Storey JD.</span>
+    <span class="ref-title"> A direct approach to false discovery rates. </span>
+    <em>J R Stat Soc B</em> 64(3):479–498 (2002).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1111/1467-9868.00346" target="_blank" rel="noopener">10.1111/1467-9868.00346</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1111/1467-9868.00346" target="_blank" rel="noopener">10.1111/1467-9868.00346</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · scIB integration benchmark</span>
+    <span class="ref-author">Luecken MD, Büttner M, Chaichoompu K, et al.</span>
+    <span class="ref-title"> Benchmarking atlas-level data integration in single-cell genomics. </span>
+    <em>Nature Methods</em> 19:41–50 (2022).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41592-021-01336-8" target="_blank" rel="noopener">10.1038/s41592-021-01336-8</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41592-021-01336-8" target="_blank" rel="noopener">10.1038/s41592-021-01336-8</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · kBET</span>
+    <span class="ref-author">Büttner M, Miao Z, Wolf FA, Teichmann SA, Theis FJ.</span>
+    <span class="ref-title"> A test metric for assessing single-cell RNA-seq batch correction. </span>
+    <em>Nature Methods</em> 16:43–49 (2019).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41592-018-0254-1" target="_blank" rel="noopener">10.1038/s41592-018-0254-1</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41592-018-0254-1" target="_blank" rel="noopener">10.1038/s41592-018-0254-1</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag bestp">⭐ TUTORIAL</span>
+    <span class="ref-author">Weber LM, Saelens W, Cannoodt R, et al.</span>
+    <span class="ref-title"> Essential guidelines for computational method benchmarking. </span>
+    <em>Genome Biology</em> 20:125 (2019).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-019-1738-8" target="_blank" rel="noopener">10.1186/s13059-019-1738-8</a> · 必讀</span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-019-1738-8" target="_blank" rel="noopener">10.1186/s13059-019-1738-8</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · Snakemake</span>
+    <span class="ref-author">Mölder F, Jablonski KP, Letcher B, et al.</span>
+    <span class="ref-title"> Sustainable data analysis with Snakemake. </span>
+    <em>F1000Research</em> 10:33 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.12688/f1000research.29032.2" target="_blank" rel="noopener">10.12688/f1000research.29032.2</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.12688/f1000research.29032.2" target="_blank" rel="noopener">10.12688/f1000research.29032.2</a></span></span>
+  </li>
+</ul>
+</section>
+
+<!-- ============= Ch 13 ============= -->
+<section class="section section-anchor" id="ch13">
+<div class="section-label">Chapter 13</div>
+<h2 data-zh="🔬 案例研究" data-en="🔬 Case Studies">🔬 案例研究</h2>
+<p data-lang="zh">三個端對端案例對應的關鍵延伸閱讀。</p>
+<p data-lang="en">Key follow-up readings for the three end-to-end case studies.</p>
+
+<h3 data-zh="Case 1 — DE 方法 benchmark" data-en="Case 1 — DE method benchmark">Case 1 — DE 方法 benchmark</h3>
+<ul class="ref-list">
+  <li>
+    <span class="ref-tag paper">PAPER · Pseudo-replication</span>
+    <span class="ref-author">Squair JW, Gautier M, Kathe C, et al.</span>
+    <span class="ref-title"> Confronting false discoveries in single-cell differential expression. </span>
+    <em>Nature Communications</em> 12:5692 (2021).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1038/s41467-021-25960-2" target="_blank" rel="noopener">10.1038/s41467-021-25960-2</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1038/s41467-021-25960-2" target="_blank" rel="noopener">10.1038/s41467-021-25960-2</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · DESeq2</span>
+    <span class="ref-author">Love MI, Huber W, Anders S.</span>
+    <span class="ref-title"> Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2. </span>
+    <em>Genome Biology</em> 15:550 (2014).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-014-0550-8" target="_blank" rel="noopener">10.1186/s13059-014-0550-8</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-014-0550-8" target="_blank" rel="noopener">10.1186/s13059-014-0550-8</a></span></span>
+  </li>
+  <li>
+    <span class="ref-tag paper">PAPER · MAST</span>
+    <span class="ref-author">Finak G, McDavid A, Yajima M, et al.</span>
+    <span class="ref-title"> MAST: a flexible statistical framework for assessing transcriptional changes and characterizing heterogeneity in single-cell RNA sequencing data. </span>
+    <em>Genome Biology</em> 16:278 (2015).
+    <span class="ref-meta"><span data-lang="zh">DOI: <a href="https://doi.org/10.1186/s13059-015-0844-5" target="_blank" rel="noopener">10.1186/s13059-015-0844-5</a></span><span data-lang="en">DOI: <a href="https://doi.org/10.1186/s13059-015-0844-5" target="_blank" rel="noopener">10.1186/s13059-015-0844-5</a></span></span>
+  </li>
+</ul>
+
+<h3>Case 2 — Pseudotime benchmark</h3>
+<ul class="ref-list">
+</ul>
+</section>
+
+<!-- ===================== Footnote ===================== -->
+<section class="section">
+<div class="callout tip">
+<span class="callout-icon">📖</span>
+<div>
+<strong data-zh="查找指南：" data-en="How to find a paper:">查找指南：</strong>
+<span data-zh="所有 DOI 連結指向出版社頁面。若需下載 PDF，可搭配 " data-en="DOI links point to publisher pages. For free PDFs, try ">所有 DOI 連結指向出版社頁面。若需下載 PDF，可搭配 </span>
+<a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">PubMed</a>、
+<a href="https://www.ncbi.nlm.nih.gov/pmc/" target="_blank" rel="noopener">PMC</a>、
+<a href="https://arxiv.org/" target="_blank" rel="noopener">arXiv</a>、
+<a href="https://www.biorxiv.org/" target="_blank" rel="noopener">bioRxiv</a>
+<span data-zh=" 找開放近用版本。" data-en=" for open-access versions."> 找開放近用版本。</span>
+</div>
+</div>
+</section><!-- ===================== Errata & Citation Caveats ===================== -->
+<section id="errata" class="section section-anchor">
+<h2 data-zh="📌 教學註記與細節" data-en="📌 Tutorial Notes & Details">📌 教學註記與細節</h2>
+<p data-zh="本節彙整模擬與分析教學中常被忽略的假設、模型限制與基準資料偏差，提醒使用者「模擬不等於真實」（Box 1976）。引用工具與基準時務必同時引用其原始限制與後續批評。" data-en="This section consolidates often-overlooked assumptions, model limitations, and benchmark biases in simulation tutorials, reminding readers that 'simulation is not reality' (Box 1976). When citing tools and benchmarks, always cite the original limitations and subsequent critiques together.">本節彙整模擬與分析教學中常被忽略的假設、模型限制與基準資料偏差，提醒使用者「模擬不等於真實」（Box 1976）。引用工具與基準時務必同時引用其原始限制與後續批評。</p>
+
+<div class="errata">
+<h4 data-zh="① Splatter 的限制與 scDesign3 的替代方案" data-en="① Splatter Limitations and the scDesign3 Alternative">① Splatter 的限制與 scDesign3 的替代方案</h4>
+<p data-zh="Zappia et al. 2017（Genome Biology）所提出的 Splatter 模擬 scRNA-seq counts，採用 gamma-Poisson 混合與獨立基因假設，無法重現真實資料的基因—基因相關性、軌跡結構、空間關係與 batch 效應；引用時不宜將其視為 ground truth。" data-en="Splatter (Zappia et al. 2017, Genome Biology) simulates scRNA-seq counts via a gamma-Poisson mixture with independent gene assumptions; it cannot reproduce real gene–gene correlations, trajectory structure, spatial relationships, or batch effects, and should not be cited as 'ground truth'.">Zappia et al. 2017（Genome Biology）所提出的 Splatter 模擬 scRNA-seq counts，採用 gamma-Poisson 混合與獨立基因假設，無法重現真實資料的基因—基因相關性、軌跡結構、空間關係與 batch 效應；引用時不宜將其視為 ground truth。</p>
+<p data-zh="Sun et al. 2023（Nature Biotechnology）的 scDesign3 改以 copula 保留多變數相依性、可模擬 multi-omics 與空間轉錄組，但仍依賴訓練資料 — 「garbage in, garbage out」。" data-en="scDesign3 (Sun et al. 2023, Nature Biotechnology) uses copulas to preserve multivariate dependence and can simulate multi-omics and spatial transcriptomics, but it still depends on its training data — garbage in, garbage out.">Sun et al. 2023（Nature Biotechnology）的 scDesign3 改以 copula 保留多變數相依性、可模擬 multi-omics 與空間轉錄組，但仍依賴訓練資料 — 「garbage in, garbage out」。</p>
+</div>
+
+<div class="errata">
+<h4 data-zh="② scMultiSim / dyngen 的假設" data-en="② scMultiSim / dyngen Assumptions">② scMultiSim / dyngen 的假設</h4>
+<p data-zh="Li et al. 2024（Nature Methods）的 scMultiSim 與 Cannoodt et al. 2021（Nature Communications）的 dyngen 雖能同步模擬 GRN、軌跡與 RNA velocity，但底層均假設「已知拓撲＋簡化動力學」（mass-action 或 thermodynamic GRN），未涵蓋染色質可及性反饋、非編碼 RNA 與 post-translational 控制。" data-en="scMultiSim (Li et al. 2024, Nature Methods) and dyngen (Cannoodt et al. 2021, Nature Communications) can jointly simulate GRNs, trajectories, and RNA velocity, but both assume 'known topology + simplified kinetics' (mass-action or thermodynamic GRNs) and ignore chromatin-accessibility feedback, non-coding RNAs, and post-translational regulation.">Li et al. 2024（Nature Methods）的 scMultiSim 與 Cannoodt et al. 2021（Nature Communications）的 dyngen 雖能同步模擬 GRN、軌跡與 RNA velocity，但底層均假設「已知拓撲＋簡化動力學」（mass-action 或 thermodynamic GRN），未涵蓋染色質可及性反饋、非編碼 RNA 與 post-translational 控制。</p>
+<p data-zh="以這些模擬器評估方法時，相當於在「方法設計時所偏好的世界」內測試，請額外用真實資料 hold-out 驗證。" data-en="Evaluating methods on these simulators amounts to testing inside 'the world the method was designed to like'; always validate on held-out real data as well.">以這些模擬器評估方法時，相當於在「方法設計時所偏好的世界」內測試，請額外用真實資料 hold-out 驗證。</p>
+</div>
+
+<div class="errata">
+<h4 data-zh="③ Saelens 2019 軌跡 benchmark 的資料集偏差" data-en="③ Dataset Bias in the Saelens 2019 Trajectory Benchmark">③ Saelens 2019 軌跡 benchmark 的資料集偏差</h4>
+<p data-zh="Saelens et al. 2019（Nature Biotechnology）「A comparison of single-cell trajectory inference methods」是 trajectory inference 的權威基準，但其 110 個資料集多半源自合成與較簡單的線狀／分叉結構，對含環、收斂或非樹拓撲（cycles, convergence, disconnected）的方法評分偏低。" data-en="Saelens et al. 2019 (Nature Biotechnology) 'A comparison of single-cell trajectory inference methods' is the canonical TI benchmark, but most of its 110 datasets are synthetic and dominated by linear/bifurcating shapes, penalizing methods designed for cyclic, convergent, or disconnected topologies.">Saelens et al. 2019（Nature Biotechnology）「A comparison of single-cell trajectory inference methods」是 trajectory inference 的權威基準，但其 110 個資料集多半源自合成與較簡單的線狀／分叉結構，對含環、收斂或非樹拓撲（cycles, convergence, disconnected）的方法評分偏低。</p>
+<p data-zh="後續研究（如 Lange et al. 2022 CellRank 2、Gayoso et al. 2024 veloVI）強調必須在「拓撲與該方法設計目標一致」的資料集上比較，並回報 per-topology metric。" data-en="Follow-up work (e.g., Lange et al. 2022 CellRank 2, Gayoso et al. 2024 veloVI) stresses comparing on datasets whose topology matches the method's design target, and reporting per-topology metrics.">後續研究（如 Lange et al. 2022 CellRank 2、Gayoso et al. 2024 veloVI）強調必須在「拓撲與該方法設計目標一致」的資料集上比較，並回報 per-topology metric。</p>
+</div>
+
+<div class="errata">
+<h4 data-zh="④ Lotka–Volterra 不切實際 — 應使用 Rosenzweig–MacArthur" data-en="④ Lotka–Volterra Is Unrealistic — Use Rosenzweig–MacArthur Instead">④ Lotka–Volterra 不切實際 — 應使用 Rosenzweig–MacArthur</h4>
+<p data-zh="經典 Lotka–Volterra（1925/1926）使用線性功能反應（Type I）並假設無上限的指數成長，導致中性振盪、無穩定極限環，數學上優雅但生態學上幾乎不存在。" data-en="The classic Lotka–Volterra model (1925/1926) uses a linear (Type I) functional response and assumes unbounded exponential prey growth, yielding neutrally-stable oscillations and no stable limit cycle — mathematically elegant but ecologically vanishingly rare.">經典 Lotka–Volterra（1925/1926）使用線性功能反應（Type I）並假設無上限的指數成長，導致中性振盪、無穩定極限環，數學上優雅但生態學上幾乎不存在。</p>
+<p data-zh="Rosenzweig &amp; MacArthur 1963（American Naturalist）導入承載量（logistic prey growth）與 Holling Type II 飽和功能反應，能產出 paradox of enrichment 與真實的極限環，是現代族群動力學的標準入門模型；教學若僅停在 LV 會誤導對生態振盪的直覺。" data-en="Rosenzweig &amp; MacArthur 1963 (American Naturalist) introduced logistic prey growth (carrying capacity) and a Holling Type II saturating functional response, producing the paradox of enrichment and real stable limit cycles. This is the modern standard for population dynamics; teaching that stops at LV mis-trains intuition about ecological oscillations.">Rosenzweig &amp; MacArthur 1963（American Naturalist）導入承載量（logistic prey growth）與 Holling Type II 飽和功能反應，能產出 paradox of enrichment 與真實的極限環，是現代族群動力學的標準入門模型；教學若僅停在 LV 會誤導對生態振盪的直覺。</p>
+</div>
+
+<div class="errata">
+<h4 data-zh="⑤ GRN 推論是 ill-posed 反問題（BEELINE）" data-en="⑤ GRN Inference Is an Ill-Posed Inverse Problem (BEELINE)">⑤ GRN 推論是 ill-posed 反問題（BEELINE）</h4>
+<p data-zh="由表現量觀察反推網路拓撲屬於典型的 ill-posed inverse problem：多個不同網路可產生相同邊際表現分佈，且觀察樣本數 n 遠小於潛在參數數 p²。" data-en="Inferring network topology from expression observations is a textbook ill-posed inverse problem: many different networks can yield the same marginal expression distributions, and observed sample size n is far smaller than the potential parameter count p².">由表現量觀察反推網路拓撲屬於典型的 ill-posed inverse problem：多個不同網路可產生相同邊際表現分佈，且觀察樣本數 n 遠小於潛在參數數 p²。</p>
+<p data-zh="Pratapa et al. 2020（Nature Methods）BEELINE 基準顯示，所有 12 種 scRNA-seq GRN 推論方法在合成資料上 AUPRC 多落在 0.05–0.3，幾乎與隨機猜測無顯著差異；引用 GRN 推論結果務必附上「相對於 random、與其他方法的差距」並以實驗（ChIP-seq、perturbation）驗證關鍵邊。" data-en="Pratapa et al. 2020 (Nature Methods) BEELINE shows that all 12 evaluated scRNA-seq GRN inference methods score AUPRC ≈ 0.05–0.3 on synthetic data, barely better than chance. Always cite GRN results together with 'gap vs. random and vs. other methods' and validate key edges with experiments (ChIP-seq, perturbations).">Pratapa et al. 2020（Nature Methods）BEELINE 基準顯示，所有 12 種 scRNA-seq GRN 推論方法在合成資料上 AUPRC 多落在 0.05–0.3，幾乎與隨機猜測無顯著差異；引用 GRN 推論結果務必附上「相對於 random、與其他方法的差距」並以實驗（ChIP-seq、perturbation）驗證關鍵邊。</p>
+</div>
+
+<div class="errata">
+<h4 data-zh="⑥ Box 1976 / Morris 2019 ADEMP — 「模擬 ≠ 真實」" data-en="⑥ Box 1976 / Morris 2019 ADEMP — 'Simulation ≠ Reality'">⑥ Box 1976 / Morris 2019 ADEMP — 「模擬 ≠ 真實」</h4>
+<p data-zh="Box 1976（JASA）「Science and Statistics」名言「All models are wrong, but some are useful」提醒：模擬只是檢查方法在已知 data-generating process（DGP）下的行為，無法保證在真實生物資料上同樣有效。" data-en="Box 1976 (JASA) 'Science and Statistics': 'All models are wrong, but some are useful'. Simulation only checks method behavior under a known data-generating process (DGP); it cannot guarantee performance on real biological data.">Box 1976（JASA）「Science and Statistics」名言「All models are wrong, but some are useful」提醒：模擬只是檢查方法在已知 data-generating process（DGP）下的行為，無法保證在真實生物資料上同樣有效。</p>
+<p data-zh="Morris, White &amp; Crowther 2019（Statistics in Medicine）提出 ADEMP 框架（Aims, Data-generating mechanisms, Estimands, Methods, Performance measures），是 simulation study 的最低報告標準；缺少 ADEMP 的模擬實驗難以被獨立重現或外推。" data-en="Morris, White &amp; Crowther 2019 (Statistics in Medicine) proposed the ADEMP framework (Aims, Data-generating mechanisms, Estimands, Methods, Performance measures) as the minimum reporting standard for simulation studies; simulations without ADEMP are difficult to reproduce or generalize.">Morris, White &amp; Crowther 2019（Statistics in Medicine）提出 ADEMP 框架（Aims, Data-generating mechanisms, Estimands, Methods, Performance measures），是 simulation study 的最低報告標準；缺少 ADEMP 的模擬實驗難以被獨立重現或外推。</p>
+</div>
+
+<p data-zh="<strong>實務建議</strong>：使用模擬器評估方法時，務必（1）報告 DGP 完整參數、（2）附上真實資料 hold-out、（3）標明 benchmark 的拓撲／樣本量範圍、（4）區分「方法在自家模擬上贏」與「在真實生物資料上有效」。" data-en="<strong>Practical recommendation</strong>: when using simulators to evaluate methods, always (1) report the full DGP parameters, (2) include a held-out real-data check, (3) state the benchmark's topology and sample-size range, and (4) distinguish 'method wins on its own simulator' from 'method works on real biological data'."><strong>實務建議</strong>：使用模擬器評估方法時，務必（1）報告 DGP 完整參數、（2）附上真實資料 hold-out、（3）標明 benchmark 的拓撲／樣本量範圍、（4）區分「方法在自家模擬上贏」與「在真實生物資料上有效」。</p>
+
+<div class="errata">
+<h4 data-zh="⑦ τ-leaping 精度警告 — Cao &amp;amp; Gillespie 2007 J Chem Phys" data-en="⑦ τ-leaping accuracy warning — Cao &amp;amp; Gillespie 2007 J Chem Phys">⑦ τ-leaping 精度警告 — Cao &amp; Gillespie 2007 J Chem Phys</h4>
+<p data-lang="zh">教學在 Gillespie 章節推薦 τ-leaping 加速 SSA 時，需補充精度限制：<strong>Cao, Gillespie &amp; Petzold 2007 J Chem Phys</strong>「Adaptive explicit-implicit tau-leaping method with automatic tau selection」指出 τ-leaping 假設「反應傾向函數 (propensity) 在 τ 內近似常數」，當 τ 過大會 (a) 把分子數推至負值、(b) 對 stiff system（時間尺度懸殊）發散。對策：(1) 採用 <strong>adaptive τ-leaping</strong> 控制單步分子變動 ≤ ε·分子數 (ε ≈ 0.03)；(2) 對 stiff system 用 implicit τ-leaping；(3) 結果務必與精確 SSA (Gillespie 1977) 在小系統做交叉驗證；(4) 報告 τ 選擇規則與是否啟用 partial-equilibrium / slow-scale 假設 (Cao 2005 J Chem Phys)。</p>
+<p data-lang="en">When the Gillespie chapter recommends τ-leaping to accelerate SSA, add accuracy caveats: <strong>Cao, Gillespie &amp; Petzold 2007 J Chem Phys</strong> ('Adaptive explicit-implicit tau-leaping method with automatic tau selection') notes τ-leaping assumes propensities are constant within τ; if τ is too large it can (a) push molecule counts negative, (b) diverge on stiff systems (mixed time scales). Mitigations: (1) use <strong>adaptive τ-leaping</strong> bounding single-step changes to ε·count (ε ≈ 0.03); (2) for stiff systems use implicit τ-leaping; (3) cross-validate against exact SSA (Gillespie 1977) on small systems; (4) report the τ-selection rule and whether partial-equilibrium / slow-scale approximations are enabled (Cao 2005 J Chem Phys).</p>
+</div>
+
+<div class="errata">
+<h4 data-zh="⑧ ABM 報告規範 — ODD 協定 Grimm 2020 JASSS" data-en="⑧ ABM reporting standard — ODD protocol Grimm 2020 JASSS">⑧ ABM 報告規範 — ODD 協定 Grimm 2020 JASSS</h4>
+<p data-lang="zh">教學在 agent-based modeling 章節常以「視覺化好 + 規則可讀」為賣點，需補充規範：<strong>Grimm et al. 2006 Ecol Model</strong> 首版的 <strong>ODD (Overview, Design concepts, Details) 協定</strong>已成為 ABM 報告事實上的標準；<strong>Grimm et al. 2020 JASSS</strong>「The ODD Protocol for Describing Agent-Based and Other Simulation Models: A Second Update to Improve Clarity, Replication, and Structural Realism」進一步修訂為 ODD 1.1，明確分七節（Purpose, Entities &amp; state variables, Process overview &amp; scheduling, Design concepts, Initialization, Input data, Submodels）。實務原則：(1) ABM 論文與教學練習產出應有 ODD 表；(2) NetLogo / Mesa / AnyLogic 模型須附上隨機數種子與版本；(3) Müller 2014 Environ Model Softw 的 TRACE 框架補充 ABM validation 文件；(4) 對 ODD 與 ADEMP（⑥）關係：ADEMP 適合方法 benchmark 模擬，ODD 適合機制模型描述。</p>
+<p data-lang="en">When the agent-based modeling chapter emphasises 'visualisable + readable rules', add a reporting standard: <strong>Grimm et al. 2006 Ecol Model</strong> introduced the <strong>ODD (Overview, Design concepts, Details) protocol</strong>, which became the de facto ABM reporting standard; <strong>Grimm et al. 2020 JASSS</strong> ('The ODD Protocol for Describing Agent-Based and Other Simulation Models: A Second Update') updates it to ODD 1.1 with seven sections (Purpose, Entities &amp; state variables, Process overview &amp; scheduling, Design concepts, Initialization, Input data, Submodels). Rules: (1) ABM papers and tutorial exercises should produce an ODD table; (2) NetLogo / Mesa / AnyLogic models must record the random seed and version; (3) Müller 2014 Environ Model Softw's TRACE framework complements ODD for validation documentation; (4) ODD vs ADEMP (⑥): ADEMP suits method-benchmark simulation, ODD suits mechanism-model description.</p>
+</div>
+</section>
+
+<nav class="page-nav">
+  <a href="../index.html"><span class="nav-dir" data-zh="← 教學首頁" data-en="← Tutorial home">← 教學首頁</span><span class="nav-title" data-zh="回到主教學頁" data-en="Back to tutorial hub">回到主教學頁</span></a>
+  <a href="../simulation-quiz/index.html" target="_blank" rel="noopener"><span class="nav-dir" data-zh="互動考題 →" data-en="Interactive quiz →">互動考題 →</span><span class="nav-title" data-zh="互動式考題" data-en="Interactive Quiz">互動式考題</span></a>
+</nav>
+
+
+
+</main>
+
+<footer class="site-footer" style="text-align:center;color:var(--c-ink-muted);padding:20px;font-size:.85rem;border-top:1px solid var(--c-border-light);margin-top:40px">
+  © Charlene · Simulation Systems &amp; Data Analysis — References<br>
+  <span data-zh="學術論文、官方文件與工具連結 · 最後更新 2026-05" data-en="Papers, official docs and tool links · Last updated 2026-05">學術論文、官方文件與工具連結 · 最後更新 2026-05</span>
+</footer>
+
+<script src="../i18n.js"></script>
+</body>
+</html>

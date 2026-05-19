@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 12: Benchmark Design · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html" class="active">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 12 / 13</div>
+<h1 data-zh="Benchmark 設計與評估" data-en="Benchmark Design &amp; Evaluation">Benchmark 設計與評估</h1>
+<p class="subtitle" data-lang="zh">如何把模擬資料變成「公平的考試」——dynbenchmark、SimBench、Open Problems 的方法論。</p>
+<p class="subtitle" data-lang="en">How to turn simulated data into a fair exam — methodology behind dynbenchmark, SimBench, and Open Problems.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="核心原則" data-en="PRINCIPLES">核心原則</div>
+<h2 data-zh="一、好 benchmark 的六大原則" data-en="I. Six Principles of a Good Benchmark">一、好 benchmark 的六大原則</h2>
+<div class="card-grid cols-2">
+<div class="card"><h4>① <span data-zh="多樣化資料集" data-en="Diverse datasets">多樣化資料集</span></h4>
+<div data-lang="zh"><p>同時涵蓋多個模擬器（避免單一 simulator bias）+ 多個真實資料集。dynbenchmark 用了 110 真實 + 229 合成。</p></div>
+<div data-lang="en"><p>Cover multiple simulators (avoid single-simulator bias) + multiple real datasets. dynbenchmark used 110 real + 229 synthetic.</p></div>
+</div>
+<div class="card"><h4>② <span data-zh="多面向指標" data-en="Multi-faceted metrics">多面向指標</span></h4>
+<div data-lang="zh"><p>單一指標可被 game。例：clustering 用 ARI + NMI + V-measure + Silhouette 同時報告。</p></div>
+<div data-lang="en"><p>Single metrics can be gamed. Use ARI + NMI + V-measure + Silhouette together for clustering.</p></div>
+</div>
+<div class="card"><h4>③ <span data-zh="預先註冊" data-en="Pre-registration">預先註冊</span></h4>
+<div data-lang="zh"><p>在跑實驗前就鎖死方法清單、資料集、評估指標。避免事後挑最有利的指標。</p></div>
+<div data-lang="en"><p>Lock the method list, datasets, and metrics before any runs. Prevents cherry-picking favorable metrics.</p></div>
+</div>
+<div class="card"><h4>④ <span data-zh="可重現" data-en="Reproducible">可重現</span></h4>
+<div data-lang="zh"><p>用 Snakemake / Nextflow / Docker 封裝；公開 seed、版本、執行環境。同一 git tag 跑出同樣結果。</p></div>
+<div data-lang="en"><p>Wrap in Snakemake / Nextflow / Docker; publish seeds, versions, environments. Same git tag → same result.</p></div>
+</div>
+<div class="card"><h4>⑤ <span data-zh="持續性 (Continuous)" data-en="Continuous">持續性</span></h4>
+<div data-lang="zh"><p>讓 benchmark 平台「活著」。Open Problems 是這個範式的代表——新方法、新指標可被持續加入。</p></div>
+<div data-lang="en"><p>Keep the benchmark "alive". Open Problems exemplifies this — new methods and metrics can be added continuously.</p></div>
+</div>
+<div class="card"><h4>⑥ <span data-zh="跨指標權衡可視化" data-en="Visualize trade-offs">跨指標權衡可視化</span></h4>
+<div data-lang="zh"><p>雷達圖、Pareto front、heatmap 是 benchmark 論文的標準視覺語言。讓使用者「看出取捨」。</p></div>
+<div data-lang="en"><p>Radar plots, Pareto fronts, heatmaps — standard visual language of benchmark papers. Show the user the trade-offs.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="評估指標" data-en="METRICS">評估指標</div>
+<h2 data-zh="二、按任務分類的核心評估指標" data-en="II. Core Metrics by Task">二、按任務分類的核心評估指標</h2>
+<table class="comp-table"><thead><tr><th data-zh="任務" data-en="Task">任務</th><th data-zh="指標" data-en="Metrics">指標</th><th data-zh="重點" data-en="Note">重點</th></tr></thead><tbody>
+<tr><td><strong>Clustering</strong></td><td>ARI, NMI, V-measure, Silhouette</td><td data-zh="ARI 對 chance 校正；多指標一起看" data-en="ARI is chance-corrected; combine indices">多指標並用</td></tr>
+<tr><td><strong>DE / DS</strong></td><td>AUROC, AUPRC, FDR, Type I error</td><td data-zh="不平衡資料偏好 AUPRC；要同時看 type I 是否被控制" data-en="AUPRC for imbalance; check Type I control">控制 FDR</td></tr>
+<tr><td><strong>Trajectory</strong></td><td>HIM, Branch-F1, correlation with true PT</td><td data-zh="topology 對得齊才有意義" data-en="Only meaningful if topology matches">topology 優先</td></tr>
+<tr><td><strong>Integration</strong></td><td>kBET, LISI, ASW (bio &amp; batch), graph connectivity</td><td data-zh="兩面向：保留生物 / 去除 batch" data-en="Two facets: keep bio / remove batch">兩面向</td></tr>
+<tr><td><strong>RNA velocity</strong></td><td data-zh="cosine 相似度於 true velocity；CBC (cross-boundary correctness)" data-en="cosine to true velocity; cross-boundary correctness (CBC)">真值對齊</td><td data-zh="需要模擬資料" data-en="Requires simulation">需模擬</td></tr>
+<tr><td><strong>Imputation</strong></td><td>RMSE, Pearson r 對 ground truth；下游 DE/clustering 性能變化</td><td data-zh="重點是「不要造假信號」(false positives)" data-en="Key: avoid manufactured signals (FPs)">避免假信號</td></tr>
+<tr><td><strong>Calibration</strong></td><td>reliability diagram, expected calibration error (ECE)</td><td data-zh="預測機率是否與真實頻率匹配" data-en="Predicted probs match observed frequencies">機率校準</td></tr>
+</tbody></table>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="三、Confusion Matrix 與 ROC 視覺化" data-en="III. Confusion Matrix and ROC Visualizer">三、Confusion Matrix 與 ROC 視覺化</h2>
+<div data-lang="zh"><p>下方模擬一個 DE 偵測情境：1000 個基因中 100 個真實 DE。演算法輸出每個基因的「分數」（DE 訊號 + 雜訊）。你可以拖動 threshold，看 TP/FP/TN/FN 與 precision/recall 如何變化。</p></div>
+<div data-lang="en"><p>Below: a DE detection scenario — 1000 genes, 100 truly DE. The algorithm produces a "score" (signal + noise) per gene. Drag the threshold to see TP/FP/TN/FN and precision/recall shift.</p></div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span data-zh="DE 訊號強度" data-en="DE signal strength">訊號強度</span> <span id="valSigBM">2.0</span></label><input type="range" id="sSigBM" min="5" max="60" value="20" step="2"></div>
+<div class="slider-group"><label><span data-zh="判定 threshold" data-en="Detection threshold">Threshold</span> <span id="valTh">1.50</span></label><input type="range" id="sTh" min="-30" max="50" value="15" step="1"></div>
+<div class="sim-stats">
+<span class="sim-stat pass" id="statTP">TP = —</span>
+<span class="sim-stat" id="statFP">FP = —</span>
+<span class="sim-stat" id="statFN">FN = —</span>
+<span class="sim-stat" id="statTN">TN = —</span>
+</div>
+<div class="sim-stats">
+<span class="sim-stat warn" id="statPrec">Precision = —</span>
+<span class="sim-stat warn" id="statRec">Recall = —</span>
+<span class="sim-stat warn" id="statF1">F1 = —</span>
+<span class="sim-stat warn" id="statFDR">FDR = —</span>
+</div>
+<div style="display:flex;gap:18px;flex-wrap:wrap;">
+<div style="flex:1;min-width:280px;"><div class="chart-container" style="height:260px;"><canvas id="chScores"></canvas></div></div>
+<div style="flex:1;min-width:280px;"><div class="chart-container" style="height:260px;"><canvas id="chROC"></canvas></div></div>
+</div>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;">
+<span data-lang="zh">左：分數分布｜紫=非 DE, 琥珀=真 DE｜紅虛線=threshold ｜ 右：ROC 曲線（紫點為當前 threshold）</span>
+<span data-lang="en">Left: score distributions ｜ purple = non-DE, amber = true DE ｜ red dashed = threshold ｜ Right: ROC curve with current threshold (purple dot)</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="多重檢定校正" data-en="MULTIPLE TESTING">多重檢定校正</div>
+<h2 data-zh="四、FDR 控制：BH、Storey q-value" data-en="IV. FDR Control: BH, Storey q-value">四、FDR 控制：BH、Storey q-value</h2>
+<div data-lang="zh">
+<p>當測試 20,000 個基因時，按 α = 0.05 會有 ~1000 個假陽性。多重檢定校正必須：</p>
+<ul>
+<li><strong>Bonferroni</strong>：把 α 除以 m（檢定數）。極保守，犧牲 power。</li>
+<li><strong>Benjamini-Hochberg (BH)</strong>：控制「拒絕中假陽性的比例」(FDR)。預設方法。</li>
+<li><strong>Storey q-value</strong>：BH 的進階版，自動估計 π₀（真 null 比例）。</li>
+</ul>
+<p><strong>Type I error vs FDR：</strong>type I error 控制「在 H₀ 為真時拒絕的機率」；FDR 控制「拒絕中假陽性的比例」。BH 比 Bonferroni 更貼近實際科學需求。</p>
+</div>
+<div data-lang="en">
+<p>When testing 20,000 genes at α = 0.05, expect ~1000 false positives. Multiple-testing correction options:</p>
+<ul>
+<li><strong>Bonferroni</strong>: divide α by m. Extremely conservative, sacrifices power.</li>
+<li><strong>Benjamini-Hochberg (BH)</strong>: controls the false-discovery proportion among rejections (FDR). Default choice.</li>
+<li><strong>Storey q-value</strong>: refined BH, auto-estimates π₀ (true-null proportion).</li>
+</ul>
+<p><strong>Type I error vs FDR:</strong> Type I controls "P(reject | H₀ true)"; FDR controls "fraction of rejections that are false". BH aligns better with actual scientific needs.</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="案例" data-en="EXAMPLE">案例</div>
+<h2 data-zh="五、SimBench (Cao 2021) — scRNA-seq 模擬器自己也要 benchmark" data-en="V. SimBench (Cao 2021) — Even Simulators Need a Benchmark">五、SimBench (Cao 2021) — scRNA-seq 模擬器自己也要 benchmark</h2>
+<div data-lang="zh">
+<p>SimBench (Cao, Yang &amp; Yang 2021, Nat Commun) 用 12 個指標比較 12 個 scRNA-seq 模擬器（含 Splatter、scDesign、SymSim、SPARSim 等），在 14 個真實資料集上。關鍵發現：</p>
+<ul>
+<li><strong>沒有單一模擬器贏</strong>——不同模擬器擅長不同統計面向</li>
+<li><strong>scDesign2、SPARSim 在 marginal 表現最好</strong>；Splatter 在「易用性」勝出</li>
+<li>模擬器選擇<strong>會影響演算法 ranking</strong>——用「壞」模擬器 benchmark，結論可能完全錯誤</li>
+</ul>
+<p>這提醒我們：<strong>模擬器本身也要 benchmark</strong>。一個方法在 Splatter 上贏，在 scDesign2 上可能輸。報告 benchmark 時應跨模擬器交叉驗證。</p>
+</div>
+<div data-lang="en">
+<p>SimBench (Cao, Yang &amp; Yang 2021, Nat Commun) compared 12 scRNA-seq simulators (Splatter, scDesign, SymSim, SPARSim, etc.) on 14 real datasets using 12 metrics. Key findings:</p>
+<ul>
+<li><strong>No single simulator wins</strong> — different simulators excel at different statistics</li>
+<li><strong>scDesign2 and SPARSim lead on marginals</strong>; Splatter wins on usability</li>
+<li>Simulator choice <strong>changes method rankings</strong> — a "bad" simulator may invert conclusions</li>
+</ul>
+<p>Lesson: <strong>simulators themselves need benchmarking</strong>. A method that wins on Splatter may lose on scDesign2. Cross-validate across simulators when reporting.</p>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1. 為什麼 ARI 比 「accuracy」更適合 clustering benchmark？" data-en="Q1. Why is ARI better than &quot;accuracy&quot; for clustering benchmarks?">Q1. 為什麼 ARI 比 「accuracy」更適合 clustering benchmark？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="ARI 計算較快" data-en="ARI is faster">ARI 計算較快</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="ARI 對 cluster 標籤的排列不變且對 chance 校正" data-en="ARI is permutation-invariant and chance-corrected">ARI 對 cluster 標籤的排列不變且對 chance 校正</span></div>
+<div class="quiz-opt"><span data-zh="ARI 永遠較高" data-en="ARI is always higher">ARI 永遠較高</span></div>
+<div class="quiz-opt"><span data-zh="ARI 只看 silhouette" data-en="ARI uses silhouette">ARI 只看 silhouette</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Clustering 沒有「cluster 1 vs cluster 2」的內在順序。ARI 不受 label 排列影響，且 chance baseline = 0，比 accuracy 客觀許多。</span><span data-lang="en">✓ Clustering has no inherent cluster ordering. ARI is permutation-invariant and chance-corrected (baseline = 0), unlike accuracy.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. 你的 DE 方法在 simulator A 表現第一，simulator B 表現第七。最合理的回應是？" data-en="Q2. Your DE method ranks 1st on simulator A and 7th on simulator B. The most responsible response is:">Q2. 你的 DE 方法在 simulator A 表現第一，simulator B 表現第七。最合理的回應是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="只報告 simulator A 結果" data-en="Report only simulator A">只報告 simulator A 結果</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="同時報告兩者，並分析差異來源" data-en="Report both and analyze why">同時報告兩者，並分析差異來源</span></div>
+<div class="quiz-opt"><span data-zh="放棄 benchmark" data-en="Abandon the benchmark">放棄 benchmark</span></div>
+<div class="quiz-opt"><span data-zh="重新調參直到都贏" data-en="Tune parameters until you win both">重新調參直到都贏</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 兩個模擬器排名不同正是 SimBench 強調的「simulator-dependent ranking」現象。隱藏壞結果是 p-hacking by simulator——科學欺詐。</span><span data-lang="en">✓ Different rankings on different simulators is exactly the "simulator-dependent ranking" SimBench warned about. Hiding the bad result is simulator p-hacking — misconduct.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. 測試 20000 個基因，用 BH 校正控制 FDR ≤ 0.05 意味著？" data-en="Q3. Testing 20000 genes with BH correction at FDR ≤ 0.05 means:">Q3. 測試 20000 個基因，用 BH 校正控制 FDR ≤ 0.05 意味著？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="所有 p &lt; 0.05 的基因都是真 DE" data-en="All p &lt; 0.05 are true DE">所有 p &lt; 0.05 的基因都是真 DE</span></div>
+<div class="quiz-opt"><span data-zh="總共最多 1000 個假陽性" data-en="At most 1000 false positives in total">總共最多 1000 個假陽性</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="在被宣告為 DE 的基因中，期望最多 5% 為假陽性" data-en="Among declared-DE genes, expected ≤ 5% are false positives">在被宣告為 DE 的基因中，期望最多 5% 為假陽性</span></div>
+<div class="quiz-opt"><span data-zh="Type I error rate ≤ 0.05" data-en="Type I error rate ≤ 0.05">Type I error rate ≤ 0.05</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ FDR 控制的是「拒絕中假陽性的比例」，不是 type I error。若宣告 200 個 DE，期望最多 10 個假。比 Bonferroni 寬鬆但更貼近實際決策。</span><span data-lang="en">✓ FDR controls the false-positive proportion among rejections, not Type I. If 200 genes are declared DE, expect ≤ 10 to be false. Less conservative than Bonferroni, more decision-relevant.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="spatial-multiomics-sim.html"><span class="nav-dir">← Chapter 11</span><span class="nav-title" data-zh="空間模擬" data-en="Spatial Sim">空間模擬</span></a>
+<a href="case-studies.html"><span class="nav-dir">Chapter 13 →</span><span class="nav-title" data-zh="案例研究" data-en="Case Studies">案例研究</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+function normal(mu,sd){const u1=Math.random()||1e-12,u2=Math.random();return mu+sd*Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);}
+
+// Generate scores once
+let scores=null;
+function generate(){
+  const sigStrength=+document.getElementById('sSigBM').value/10;
+  document.getElementById('valSigBM').textContent=sigStrength.toFixed(1);
+  const N_TRUE=100, N_NULL=900;
+  const nullScores=Array.from({length:N_NULL},()=>normal(0,1));
+  const trueScores=Array.from({length:N_TRUE},()=>normal(sigStrength,1));
+  scores={nullScores, trueScores, sigStrength};
+}
+function evaluate(){
+  if(!scores) generate();
+  const th=+document.getElementById('sTh').value/10;
+  document.getElementById('valTh').textContent=th.toFixed(2);
+  const {nullScores, trueScores}=scores;
+  let TP=0, FP=0, TN=0, FN=0;
+  trueScores.forEach(s=>{ if(s>=th) TP++; else FN++;});
+  nullScores.forEach(s=>{ if(s>=th) FP++; else TN++;});
+  document.getElementById('statTP').textContent=`TP = ${TP}`;
+  document.getElementById('statFP').textContent=`FP = ${FP}`;
+  document.getElementById('statFN').textContent=`FN = ${FN}`;
+  document.getElementById('statTN').textContent=`TN = ${TN}`;
+  const prec=TP/Math.max(TP+FP,1);
+  const rec=TP/Math.max(TP+FN,1);
+  const f1=2*prec*rec/Math.max(prec+rec,1e-9);
+  const fdr=FP/Math.max(TP+FP,1);
+  document.getElementById('statPrec').textContent=`Precision = ${prec.toFixed(3)}`;
+  document.getElementById('statRec').textContent=`Recall = ${rec.toFixed(3)}`;
+  document.getElementById('statF1').textContent=`F1 = ${f1.toFixed(3)}`;
+  document.getElementById('statFDR').textContent=`FDR = ${fdr.toFixed(3)}`;
+  // Histograms
+  const bins=Array.from({length:25},(_,i)=>(i-5)*0.5-1);
+  function hist(arr){const c=Array(bins.length-1).fill(0);arr.forEach(s=>{for(let i=0;i<bins.length-1;i++)if(s>=bins[i] && s<bins[i+1]){c[i]++;break;}});return c;}
+  const hNull=hist(nullScores), hTrue=hist(trueScores);
+  const labels=bins.slice(0,-1).map(b=>b.toFixed(1));
+  const ctxH=document.getElementById('chScores').getContext('2d');
+  if(window._chS) window._chS.destroy();
+  window._chS=new Chart(ctxH,{type:'bar',data:{labels,datasets:[
+    {label:'non-DE',data:hNull,backgroundColor:'rgba(79,59,139,.7)'},
+    {label:'true DE',data:hTrue,backgroundColor:'rgba(212,160,60,.85)'}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{position:'bottom'},annotation:{}},
+    scales:{x:{title:{display:true,text:'score'},ticks:{maxTicksLimit:8}},y:{title:{display:true,text:'count'},stacked:false}}
+  }});
+  // ROC
+  const ths=Array.from({length:60},(_,i)=>-3+i*0.15);
+  const roc=ths.map(t=>{
+    let tp=0,fp=0;
+    trueScores.forEach(s=>{ if(s>=t) tp++; });
+    nullScores.forEach(s=>{ if(s>=t) fp++; });
+    return {fpr:fp/nullScores.length, tpr:tp/trueScores.length};
+  });
+  const fprs=roc.map(r=>r.fpr), tprs=roc.map(r=>r.tpr);
+  // current point
+  let tpC=0,fpC=0;
+  trueScores.forEach(s=>{ if(s>=th) tpC++; });
+  nullScores.forEach(s=>{ if(s>=th) fpC++; });
+  const curPt={x:fpC/nullScores.length, y:tpC/trueScores.length};
+  const ctxR=document.getElementById('chROC').getContext('2d');
+  if(window._chR) window._chR.destroy();
+  // Compute AUC by trapezoid
+  const sortedRoc=[...roc].sort((a,b)=>a.fpr-b.fpr);
+  let auc=0;
+  for(let i=1;i<sortedRoc.length;i++) auc+=(sortedRoc[i].fpr-sortedRoc[i-1].fpr)*(sortedRoc[i].tpr+sortedRoc[i-1].tpr)/2;
+  window._chR=new Chart(ctxR,{type:'line',data:{datasets:[
+    {label:`ROC (AUC=${auc.toFixed(3)})`,data:sortedRoc.map(r=>({x:r.fpr,y:r.tpr})),borderColor:'#4f3b8b',borderWidth:2.5,fill:false,pointRadius:0,tension:.1},
+    {label:'random',data:[{x:0,y:0},{x:1,y:1}],borderColor:'#c0392b',borderDash:[5,4],borderWidth:1.5,fill:false,pointRadius:0},
+    {label:'current threshold',data:[curPt],borderColor:'#d4a03c',backgroundColor:'#d4a03c',pointRadius:7,pointStyle:'rectRot',showLine:false}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{x:{type:'linear',title:{display:true,text:'FPR'},min:0,max:1},y:{title:{display:true,text:'TPR (Recall)'},min:0,max:1}}
+  }});
+}
+document.getElementById('sSigBM').addEventListener('input',()=>{generate();evaluate();});
+document.getElementById('sTh').addEventListener('input',evaluate);
+generate();
+evaluate();
+</script>
+</body></html>

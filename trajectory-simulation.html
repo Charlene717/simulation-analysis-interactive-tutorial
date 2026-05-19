@@ -1,0 +1,287 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 10: Trajectory Simulation · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html" class="active">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 10 / 13</div>
+<h1 data-zh="軌跡與發育模擬" data-en="Trajectory &amp; Velocity Simulation">軌跡與發育模擬</h1>
+<p class="subtitle" data-lang="zh">用模擬產生「真實的 pseudotime」與「真實的 RNA velocity」——dyngen、PROSSTT 的世界。</p>
+<p class="subtitle" data-lang="en">Generate ground-truth pseudotime and RNA velocity via simulation — the world of dyngen and PROSSTT.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="動機" data-en="MOTIVATION">動機</div>
+<h2 data-zh="一、為什麼軌跡分析需要模擬？" data-en="I. Why Trajectory Analysis Needs Simulation">一、為什麼軌跡分析需要模擬？</h2>
+<div data-lang="zh">
+<p>軌跡分析（pseudotime, RNA velocity）的核心問題：<strong>沒有任何真實資料能提供「真實的 pseudotime」</strong>。即使在 lineage tracing 實驗中，我們也只能知道細胞的最終命運，不知道它沿軌跡走的「真實時間進度」。</p>
+<p>因此 benchmark 軌跡演算法的唯一可靠途徑是：<strong>用機制模型生成有 ground truth 的合成資料</strong>。</p>
+<p>dynbenchmark (Saelens et al. 2019, Nat Biotechnol) 系統評估了 <strong>45 種軌跡推論方法</strong>，在 110 真實資料集 + 229 合成資料集（來自 dyngen, PROSSTT, dyntoy）上：</p>
+<ul>
+<li>沒有方法在所有 topology 上都表現好——不同方法適合不同形狀</li>
+<li>tradeoff: 預設線性的方法在線性軌跡上強但無法處理分支</li>
+<li>Slingshot, PAGA, Monocle3 是現代廣用的選擇</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>Trajectory analysis (pseudotime, RNA velocity) faces a core problem: <strong>no real dataset provides ground-truth pseudotime</strong>. Even with lineage tracing, only end fates are known, not the "true time progress" along the trajectory.</p>
+<p>The only reliable way to benchmark trajectory methods: <strong>generate ground-truth synthetic data from mechanistic models</strong>.</p>
+<p>dynbenchmark (Saelens et al. 2019, Nat Biotechnol) evaluated <strong>45 trajectory inference methods</strong> on 110 real + 229 synthetic datasets (from dyngen, PROSSTT, dyntoy):</p>
+<ul>
+<li>No method excels at every topology — different methods for different shapes</li>
+<li>Trade-off: linear-default methods are strong on linear trajectories but fail on branching</li>
+<li>Slingshot, PAGA, Monocle3 are modern widely-used choices</li>
+</ul>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="工具總覽" data-en="TOOLS">工具總覽</div>
+<h2 data-zh="二、四個重要軌跡模擬器" data-en="II. Four Key Trajectory Simulators">二、四個重要軌跡模擬器</h2>
+<div class="card-grid cols-2">
+<div class="card"><h4>🌱 <strong>dyngen</strong> (Cannoodt 2021)</h4>
+<div data-lang="zh"><p>由 GRN 驅動的多模態模擬器。先建一個 stoichiometry 完整的 GRN（包含轉錄、剪接、降解、轉譯），用 Gillespie SSA 模擬產生 spliced + unspliced mRNA + 蛋白質——<strong>同時得到 RNA velocity 真值</strong>。dynverse 生態系核心。</p></div>
+<div data-lang="en"><p>GRN-driven multi-modal simulator. Builds a stoichiometric GRN (transcription, splicing, decay, translation), Gillespie-SSAs spliced + unspliced mRNA + protein — <strong>yielding ground-truth RNA velocity</strong>. Core of dynverse ecosystem.</p></div>
+<div class="kv-list"><dt>DOI</dt><dd>10.1038/s41467-021-24152-2</dd><dt>Docs</dt><dd>dyngen.dynverse.org</dd></div>
+</div>
+<div class="card"><h4>🧬 <strong>PROSSTT</strong> (Papadopoulos 2019)</h4>
+<div data-lang="zh"><p>沿複雜分化路徑機率性模擬 scRNA-seq UMI 計數。允許自定義樹狀拓樸；快、簡單，但較不機制化。</p></div>
+<div data-lang="en"><p>Probabilistic scRNA-seq UMI simulator along complex differentiation paths. Custom tree topologies; fast and simple but less mechanistic.</p></div>
+<div class="kv-list"><dt>PMID</dt><dd>30715210</dd></div>
+</div>
+<div class="card"><h4>🧸 <strong>dyntoy</strong></h4>
+<div data-lang="zh"><p>dynverse 的「玩具」軌跡產生器。極快、極簡，用於快速原型測試與單元測試。不適合做嚴肅 benchmark，但是初學者起步好選擇。</p></div>
+<div data-lang="en"><p>Dynverse's "toy" trajectory generator. Ultra-fast, ultra-simple — for rapid prototyping and unit tests. Not for serious benchmarking but a good entry point.</p></div>
+</div>
+<div class="card"><h4>🌊 <strong>scMultiSim</strong> (Li 2025)</h4>
+<div data-lang="zh"><p>GRN + 細胞間通訊驅動的多模態模擬器，同時產出 RNA + ATAC + velocity + spatial。最完整的 next-gen 軌跡模擬器。</p></div>
+<div data-lang="en"><p>GRN- and cell-cell-interaction-driven multi-modal simulator producing RNA + ATAC + velocity + spatial. The most complete next-gen trajectory simulator.</p></div>
+<div class="kv-list"><dt>DOI</dt><dd>10.1038/s41592-025-02651-0</dd></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="三、模擬一個分支軌跡" data-en="III. Simulating a Branching Trajectory">三、模擬一個分支軌跡</h2>
+<div data-lang="zh"><p>下方模擬一個 Y 形分支：所有細胞起始於一個 progenitor 狀態 (PT=0)，在 PT=0.5 處分岔到兩個終末命運。每個基因的表現量是 pseudotime 的非線性函數（Hill 型激活或抑制）。觀察：增加雜訊或減少分支基因，分群會合併。</p></div>
+<div data-lang="en"><p>Below: a Y-shape branching trajectory — cells start as a progenitor (PT=0), branch into two terminal fates at PT=0.5. Each gene's expression is a nonlinear function of pseudotime (Hill activation/repression). Observe: with more noise or fewer branch-specific genes, populations merge.</p></div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span data-zh="細胞數" data-en="cells">細胞數</span> <span id="valNC">300</span></label><input type="range" id="sNC" min="100" max="800" value="300" step="50"></div>
+<div class="slider-group"><label><span data-zh="雜訊強度 σ" data-en="Noise σ">雜訊 σ</span> <span id="valSig">0.30</span></label><input type="range" id="sSig" min="5" max="100" value="30" step="5"></div>
+<div class="slider-group"><label><span data-zh="分支間 fold change" data-en="Branch FC">分支 FC</span> <span id="valFC">3.0</span></label><input type="range" id="sFC" min="10" max="80" value="30" step="2"></div>
+<div class="sim-stats">
+<span class="sim-stat" id="statPT">true PT range = —</span>
+<span class="sim-stat pass" id="statBR">% branch detectable = —</span>
+</div>
+<div class="chart-container" style="height:380px;"><canvas id="chTraj"></canvas></div>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;">
+<span data-lang="zh">紫=progenitor, 琥珀=branch A, 綠=branch B｜X/Y 軸為兩個示意基因（基因 A、基因 B）</span>
+<span data-lang="en">Purple = progenitor, amber = branch A, green = branch B｜Axes: two marker genes (A, B)</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="RNA Velocity 真值" data-en="VELOCITY GROUND TRUTH">RNA Velocity 真值</div>
+<h2 data-zh="四、模擬為什麼是 RNA Velocity 的唯一驗證" data-en="IV. Why Simulation is the Only Validator for RNA Velocity">四、模擬為什麼是 RNA Velocity 的唯一驗證</h2>
+<div data-lang="zh">
+<p>RNA velocity (La Manno 2018, Bergen 2020) 透過 spliced/unspliced 計數比值估計每個基因的「即時轉錄方向」。問題：<strong>真實實驗無法測得「真正的方向」</strong>，所以無法驗證。</p>
+<p>dyngen 把每個基因的 splicing / decay 機制完整模擬，直接得到：</p>
+<ul>
+<li>每個細胞、每個時間點的「真實 dx/dt」（velocity 向量）</li>
+<li>spliced / unspliced 計數的真值對應</li>
+</ul>
+<p>這讓 scVelo、UniTVelo、Dynamo、VeloVAE 等方法第一次有了客觀比較標準。Gorin et al. 2022 (Nat Methods) 用模擬證明<strong>大部分 velocity 假設在實際資料上不成立</strong>，引發整個 velocity 社群的方法論反思。</p>
+</div>
+<div data-lang="en">
+<p>RNA velocity (La Manno 2018, Bergen 2020) estimates each gene's "instantaneous transcriptional direction" from spliced/unspliced ratios. The problem: <strong>real experiments cannot measure the true direction</strong>, so the methods cannot be validated empirically.</p>
+<p>dyngen mechanistically simulates splicing and decay for each gene, directly producing:</p>
+<ul>
+<li>Per-cell, per-time-point true dx/dt (velocity vectors)</li>
+<li>Ground-truth spliced/unspliced counts</li>
+</ul>
+<p>This gave scVelo, UniTVelo, Dynamo, VeloVAE their first objective benchmark. Gorin et al. 2022 (Nat Methods) used simulation to show <strong>most velocity assumptions break on real data</strong>, prompting a methodological reckoning across the field.</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="五、用 dyngen 生成軌跡資料" data-en="V. Generating Trajectory Data with dyngen">五、用 dyngen 生成軌跡資料</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">dyngen (R)</button>
+<button class="code-tab-btn">PROSSTT (Py)</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — dyngen: GRN-driven trajectory simulation</span>
+<span class="kw">library</span>(dyngen)
+
+backbone <span class="op">&lt;-</span> <span class="func">backbone_bifurcating</span>()
+
+config <span class="op">&lt;-</span> <span class="func">initialise_model</span>(
+  backbone           <span class="op">=</span> backbone,
+  num_cells          <span class="op">=</span> <span class="num">1000</span>,
+  num_tfs            <span class="op">=</span> <span class="func">nrow</span>(backbone<span class="op">$</span>module_info),
+  num_targets        <span class="op">=</span> <span class="num">500</span>,
+  num_hks            <span class="op">=</span> <span class="num">500</span>,
+  simulation_params  <span class="op">=</span> <span class="func">simulation_default</span>(
+    total_time <span class="op">=</span> <span class="num">1000</span>,
+    census_interval <span class="op">=</span> <span class="num">10</span>,
+    ssa_algorithm <span class="op">=</span> <span class="func">ssa_etl</span>(tau <span class="op">=</span> <span class="num">300</span><span class="op">/</span><span class="num">3600</span>),
+    experiment_params <span class="op">=</span> <span class="func">simulation_type_wild_type</span>(num_simulations <span class="op">=</span> <span class="num">100</span>)
+  )
+)
+
+out <span class="op">&lt;-</span> <span class="func">generate_dataset</span>(config, format <span class="op">=</span> <span class="str">"sce"</span>)
+<span class="comment"># out$dataset is a SingleCellExperiment with:</span>
+<span class="comment">#   - spliced / unspliced counts in assays</span>
+<span class="comment">#   - colData "sim_time" = true pseudotime</span>
+<span class="comment">#   - true_velocity vector field in metadata</span>
+</pre></div>
+<div class="code-tab-content"><pre><span class="comment"># Python — PROSSTT for a simple binary tree</span>
+<span class="kw">import</span> prosstt.tree <span class="kw">as</span> tree, prosstt.simulation <span class="kw">as</span> sim
+
+t <span class="op">=</span> tree.Tree.from_topology([[<span class="num">0</span>,<span class="num">1</span>],[<span class="num">0</span>,<span class="num">2</span>]])    <span class="comment"># Y-shape</span>
+<span class="kw">for</span> b <span class="kw">in</span> t.branches: b.time <span class="op">=</span> <span class="num">40</span>
+
+uMs <span class="op">=</span> sim.simulate_lognormal(t, n_genes<span class="op">=</span><span class="num">500</span>)
+X, labels, branches <span class="op">=</span> sim.sample_density(uMs, n_cells<span class="op">=</span><span class="num">1000</span>, alpha<span class="op">=</span><span class="num">0.1</span>, beta<span class="op">=</span><span class="num">2</span>)
+<span class="comment"># X: count matrix; branches: true branch assignment per cell</span>
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+<div class="quiz-q">
+<p data-zh="Q1. 為什麼 RNA velocity 方法的 benchmark 必須仰賴模擬？" data-en="Q1. Why must RNA velocity benchmarks rely on simulation?">Q1. 為什麼 RNA velocity 方法的 benchmark 必須仰賴模擬？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="實驗太貴" data-en="Experiments too expensive">實驗太貴</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="真實資料無法測得「真正的轉錄方向」" data-en="Real data cannot measure the true transcriptional direction">真實資料無法測得「真正的轉錄方向」</span></div>
+<div class="quiz-opt"><span data-zh="velocity 方法太多" data-en="Too many velocity methods">velocity 方法太多</span></div>
+<div class="quiz-opt"><span data-zh="模擬比較快" data-en="Simulation is faster">模擬比較快</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ velocity = 估計即時 dx/dt。沒有實驗能在單細胞層級直接量測這個量。dyngen 機制式模擬是目前唯一的 ground truth 來源。</span><span data-lang="en">✓ Velocity estimates instantaneous dx/dt. No real experiment measures this at single-cell level. Mechanistic simulators (dyngen) are the only ground-truth source.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. dynbenchmark (2019) 的主要結論是？" data-en="Q2. The main conclusion of dynbenchmark (2019) is:">Q2. dynbenchmark (2019) 的主要結論是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Monocle3 在所有 topology 上都贏" data-en="Monocle3 wins on all topologies">Monocle3 在所有 topology 上都贏</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="沒有單一方法贏所有 topology；應根據 expected topology 選工具" data-en="No single method wins all topologies; pick by expected topology">沒有單一方法贏所有 topology；應根據 expected topology 選工具</span></div>
+<div class="quiz-opt"><span data-zh="所有方法表現都相似" data-en="All methods perform similarly">所有方法表現都相似</span></div>
+<div class="quiz-opt"><span data-zh="只有 deep learning 方法有用" data-en="Only deep-learning methods work">只有 deep learning 方法有用</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Saelens 2019 結論：方法選擇取決於資料的 topology——線性軌跡用 Slingshot、複雜 topology 用 PAGA。沒有 universal winner。</span><span data-lang="en">✓ Saelens 2019: method choice depends on topology — Slingshot for linear, PAGA for complex. No universal winner.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. dyngen 與 PROSSTT 最大差異是？" data-en="Q3. The main difference between dyngen and PROSSTT is:">Q3. dyngen 與 PROSSTT 最大差異是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="PROSSTT 比較準" data-en="PROSSTT is more accurate">PROSSTT 比較準</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="dyngen 模擬完整 GRN 與 splicing 機制，PROSSTT 是純機率模型" data-en="dyngen simulates full GRN and splicing mechanism; PROSSTT is purely probabilistic">dyngen 模擬完整 GRN 與 splicing 機制，PROSSTT 是純機率模型</span></div>
+<div class="quiz-opt"><span data-zh="dyngen 只能做線性軌跡" data-en="dyngen only does linear trajectories">dyngen 只能做線性軌跡</span></div>
+<div class="quiz-opt"><span data-zh="PROSSTT 是 R 套件" data-en="PROSSTT is an R package">PROSSTT 是 R 套件</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ dyngen 用 Gillespie 模擬完整 stoichiometric model，因此能輸出 RNA velocity 真值；PROSSTT 是更輕量的 LogNormal 機率模型，跑得快但無法 benchmark velocity。</span><span data-lang="en">✓ dyngen uses Gillespie on full stoichiometric models, yielding velocity ground truth; PROSSTT is a lightweight LogNormal probabilistic model — fast but no velocity benchmark.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="scrna-simulation.html"><span class="nav-dir">← Chapter 9</span><span class="nav-title" data-zh="scRNA-seq 模擬" data-en="scRNA Simulation">scRNA-seq 模擬</span></a>
+<a href="spatial-multiomics-sim.html"><span class="nav-dir">Chapter 11 →</span><span class="nav-title" data-zh="空間 / 多體學模擬" data-en="Spatial Sim">空間 / 多體學模擬</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+function normal(mu,sd){const u1=Math.random()||1e-12,u2=Math.random();return mu+sd*Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);}
+function simulate(){
+  const N=+document.getElementById('sNC').value;
+  const sig=+document.getElementById('sSig').value/100;
+  const fc=+document.getElementById('sFC').value/10;
+  document.getElementById('valNC').textContent=N;
+  document.getElementById('valSig').textContent=sig.toFixed(2);
+  document.getElementById('valFC').textContent=fc.toFixed(1);
+  const data=[];
+  const cellsP=[], cellsA=[], cellsB=[];
+  let ptMin=Infinity, ptMax=-Infinity;
+  for(let i=0;i<N;i++){
+    const pt=Math.random();
+    let branch;
+    if(pt<0.5) branch='P';
+    else branch=Math.random()<0.5?'A':'B';
+    // gene A: high in A branch
+    // gene B: high in B branch
+    // baseline progenitor uses Hill function of pseudotime
+    let gA, gB;
+    if(branch==='P'){
+      gA=1.0; gB=1.0;
+    } else if(branch==='A'){
+      gA=1.0 + (fc-1.0)*(pt-0.5)/0.5; gB=1.0 + (1.0-fc)*0 + 0.0;
+      gB=Math.max(0.2, 1.0 - (fc-1.0)*0.4*(pt-0.5)/0.5);
+    } else {
+      gB=1.0 + (fc-1.0)*(pt-0.5)/0.5; gA=Math.max(0.2, 1.0 - (fc-1.0)*0.4*(pt-0.5)/0.5);
+    }
+    gA*=Math.exp(normal(0, sig));
+    gB*=Math.exp(normal(0, sig));
+    data.push({x:gA, y:gB, branch, pt});
+    if(pt<ptMin) ptMin=pt;
+    if(pt>ptMax) ptMax=pt;
+    if(branch==='P') cellsP.push({x:gA,y:gB});
+    else if(branch==='A') cellsA.push({x:gA,y:gB});
+    else cellsB.push({x:gA,y:gB});
+  }
+  document.getElementById('statPT').textContent=`true PT range = [${ptMin.toFixed(2)}, ${ptMax.toFixed(2)}]`;
+  // detectability: A vs B silhouette quick estimate
+  function dist(a,b){return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2);}
+  if(cellsA.length>0 && cellsB.length>0){
+    let inA=0, outA=0;
+    cellsA.forEach(p=>{
+      const dA=cellsA.reduce((s,q)=>s+(q===p?0:dist(p,q)),0)/Math.max(1,cellsA.length-1);
+      const dB=cellsB.reduce((s,q)=>s+dist(p,q),0)/cellsB.length;
+      inA+=dA; outA+=dB;
+    });
+    const sep=(outA-inA)/Math.max(outA,inA);
+    document.getElementById('statBR').textContent=`A/B silhouette = ${sep.toFixed(2)}`;
+  } else {
+    document.getElementById('statBR').textContent=`A/B silhouette = —`;
+  }
+  const ctx=document.getElementById('chTraj').getContext('2d');
+  if(window._chTraj) window._chTraj.destroy();
+  window._chTraj=new Chart(ctx,{type:'scatter',data:{datasets:[
+    {label:'Progenitor',data:cellsP,backgroundColor:'#4f3b8b',pointRadius:3.5},
+    {label:'Branch A',data:cellsA,backgroundColor:'#d4a03c',pointRadius:3.5},
+    {label:'Branch B',data:cellsB,backgroundColor:'#1f7a4d',pointRadius:3.5}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{x:{title:{display:true,text:'gene A expression'},type:'logarithmic',min:0.1},y:{title:{display:true,text:'gene B expression'},type:'logarithmic',min:0.1}}
+  }});
+}
+['sNC','sSig','sFC'].forEach(id=>document.getElementById(id).addEventListener('input',simulate));
+simulate();
+</script>
+</body></html>

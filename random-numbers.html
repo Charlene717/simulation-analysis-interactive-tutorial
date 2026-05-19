@@ -1,0 +1,412 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 2: Random Numbers &amp; Distributions · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html" class="active">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 2 / 13</div>
+<h1 data-zh="隨機數與機率分布" data-en="Random Numbers &amp; Probability Distributions">隨機數與機率分布</h1>
+<p class="subtitle" data-lang="zh">每個模擬的起點：偽隨機數生成器，與選對分布的藝術。</p>
+<p class="subtitle" data-lang="en">The starting point of every simulation: PRNGs, and the art of choosing the right distribution.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="基礎" data-en="FOUNDATION">基礎</div>
+<h2 data-zh="一、什麼是「偽」隨機？" data-en="I. What does &quot;Pseudo&quot;-random mean?">一、什麼是「偽」隨機？</h2>
+<div data-lang="zh">
+<p>電腦無法產生「真」隨機數，只能產生<strong>偽隨機數</strong> (PRNG, Pseudo-Random Number Generator)。一個 PRNG 是個確定性演算法：給定 <strong>seed</strong>，永遠輸出同一串看起來隨機的數列。</p>
+<p>常見演算法：Mersenne Twister (R/Python 預設，週期 2^19937)、PCG (Python NumPy 預設，更現代)、Lehmer64 (高速)。對科學模擬來說，<strong>週期長、分布均勻、可重現</strong>是三個關鍵屬性。</p>
+<p>「真隨機」需要從物理熵源取得（如 /dev/urandom 來自鍵盤輸入/磁碟噪音、量子隨機數產生器）——通常只在密碼學中需要。</p>
+</div>
+<div data-lang="en">
+<p>Computers cannot produce "true" randomness, only <strong>pseudo-random</strong> numbers (PRNGs). A PRNG is a deterministic algorithm: given a <strong>seed</strong>, it always outputs the same random-looking sequence.</p>
+<p>Common algorithms: Mersenne Twister (R/Python default, period 2^19937), PCG (NumPy's modern default), Lehmer64 (fast). For scientific simulation, three properties matter: <strong>long period, uniform distribution, reproducibility</strong>.</p>
+<p>"True" randomness requires a physical entropy source (e.g. /dev/urandom from keyboard timings, quantum RNGs) — usually only needed for cryptography.</p>
+</div>
+<div class="callout tip"><span class="callout-icon">🔑</span><div>
+<span data-lang="zh"><strong>科學模擬的鐵則：</strong>用 PRNG + 明確 seed，<em>不要</em>用作業系統噪音當隨機源。否則同一份 code 在不同機器上會給出不同結果。</span>
+<span data-lang="en"><strong>Iron rule for scientific simulation:</strong> use a PRNG with an explicit seed — <em>never</em> OS entropy. Otherwise the same code gives different results on different machines.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="核心分布" data-en="CORE DISTRIBUTIONS">核心分布</div>
+<h2 data-zh="二、生信中最常見的 10 個機率分布" data-en="II. The 10 Most Common Distributions in Bioinformatics">二、生信中最常見的 10 個機率分布</h2>
+<div class="card-grid cols-2">
+<div class="card"><h4>📈 Normal (高斯)</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>rnorm(n, mean, sd)</code></dd>
+<dt>Py</dt><dd><code>rng.normal(mu, sigma, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">log-表達量、效應值、雜訊；中央極限定理的極限分布。</dd><dd data-lang="en">log-expression, effect sizes, noise; the CLT limit.</dd>
+</div></div>
+<div class="card"><h4>🎯 Poisson</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>rpois(n, lambda)</code></dd>
+<dt>Py</dt><dd><code>rng.poisson(lam, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">稀少事件計數；bulk RNA-seq 的「理想」雜訊（無 overdispersion 時）。</dd><dd data-lang="en">Counts of rare events; the "ideal" noise model for bulk RNA-seq (no overdispersion).</dd>
+</div></div>
+<div class="card"><h4>🧬 Negative Binomial (NB)</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>rnbinom(n, mu, size)</code></dd>
+<dt>Py</dt><dd><code>rng.negative_binomial(n, p, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh"><strong>scRNA-seq 的標準雜訊模型</strong>；Poisson + Gamma 混合，可建模 overdispersion (variance &gt; mean)。Splatter、edgeR、DESeq2 都用它。</dd><dd data-lang="en"><strong>The standard noise model for scRNA-seq</strong>; a Poisson-Gamma mixture that captures overdispersion (variance &gt; mean). Used by Splatter, edgeR, DESeq2.</dd>
+</div></div>
+<div class="card"><h4>🪙 Bernoulli / Binomial</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>rbinom(n, size, p)</code></dd>
+<dt>Py</dt><dd><code>rng.binomial(n, p, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">SNV calling、dropout 事件、CRISPR screen hit rate。</dd><dd data-lang="en">SNV calling, dropout events, CRISPR screen hit rate.</dd>
+</div></div>
+<div class="card"><h4>⏰ Exponential</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>rexp(n, rate)</code></dd>
+<dt>Py</dt><dd><code>rng.exponential(scale, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">Gillespie 演算法中下一個事件的等待時間 (rate=傾向之和)。</dd><dd data-lang="en">Inter-event waiting times in Gillespie's algorithm (rate = total propensity).</dd>
+</div></div>
+<div class="card"><h4>📐 Gamma</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>rgamma(n, shape, rate)</code></dd>
+<dt>Py</dt><dd><code>rng.gamma(shape, scale, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">基因表現均值的先驗 (PoP 模型)；scRNA-seq 中描述 cell-specific size factors。</dd><dd data-lang="en">Prior for gene-expression means (Pop models); describes cell-specific size factors in scRNA-seq.</dd>
+</div></div>
+<div class="card"><h4>🌫️ Beta</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>rbeta(n, shape1, shape2)</code></dd>
+<dt>Py</dt><dd><code>rng.beta(a, b, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">介於 [0,1] 的比例：DNA 甲基化、 dropout 機率、 allele frequencies。</dd><dd data-lang="en">Proportions in [0,1]: methylation, dropout probabilities, allele frequencies.</dd>
+</div></div>
+<div class="card"><h4>🥧 Dirichlet</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>MCMCpack::rdirichlet</code></dd>
+<dt>Py</dt><dd><code>rng.dirichlet(alpha, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">細胞類型組成、microbiome 比例、topic 模型；多元 Beta 的推廣。</dd><dd data-lang="en">Cell-type compositions, microbiome proportions, topic models; multivariate Beta.</dd>
+</div></div>
+<div class="card"><h4>🌧️ Log-Normal</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>rlnorm(n, meanlog, sdlog)</code></dd>
+<dt>Py</dt><dd><code>rng.lognormal(mean, sigma, size)</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">表現量、長尾分布、 size factor；Splatter 用它生成基因 mean。</dd><dd data-lang="en">Expression magnitudes, heavy-tailed quantities, size factors; Splatter uses it for gene means.</dd>
+</div></div>
+<div class="card"><h4>🔀 Zero-Inflated NB (ZINB)</h4>
+<div class="kv-list">
+<dt>R</dt><dd><code>pscl::rzinegbin</code></dd>
+<dt>Py</dt><dd><code>scvi.distributions.ZINB</code></dd>
+<dt data-zh="用途" data-en="Use">用途</dt><dd data-lang="zh">基於 droplet 技術的 dropout 模型；近年研究發現對 10x Chromium 資料 ZINB 並非必要 (Townes et al. 2019)。</dd><dd data-lang="en">Dropout-aware count model for droplet protocols; recent work (Townes 2019) suggests ZINB is unnecessary for 10x Chromium data.</dd>
+</div></div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="分布探索器" data-en="Distribution Explorer">分布探索器</h2>
+<div data-lang="zh"><p>選擇分布並調整參數，即時觀察其形狀、均值與變異數。注意 <strong>Poisson 永遠 var=mean</strong>，但 <strong>NegBin 可以讓 var &gt; mean</strong>——這就是為什麼 scRNA-seq 偏好 NegBin。</p></div>
+<div data-lang="en"><p>Pick a distribution and tune parameters. Observe shape, mean, and variance live. Note that <strong>Poisson always has var = mean</strong>, while <strong>NegBin allows var &gt; mean</strong> — that is why scRNA-seq prefers NegBin.</p></div>
+<div class="interactive-panel">
+<div class="toggle-row">
+<button class="toggle-btn active" data-dist="poisson">Poisson</button>
+<button class="toggle-btn" data-dist="nbinom">NegBin</button>
+<button class="toggle-btn" data-dist="normal">Normal</button>
+<button class="toggle-btn" data-dist="gamma">Gamma</button>
+<button class="toggle-btn" data-dist="beta">Beta</button>
+<button class="toggle-btn" data-dist="lognormal">LogNormal</button>
+</div>
+<div class="slider-group"><label><span id="lblP1">λ (mean)</span> <span id="valP1">5</span></label><input type="range" id="sP1" min="1" max="100" value="50" step="1"></div>
+<div class="slider-group"><label><span id="lblP2">size (NB) / σ</span> <span id="valP2">—</span></label><input type="range" id="sP2" min="1" max="100" value="20" step="1"></div>
+<div class="sim-stats">
+<span class="sim-stat" id="statMean">mean = —</span>
+<span class="sim-stat pass" id="statVarD">var = —</span>
+<span class="sim-stat warn" id="statRatio">var/mean = —</span>
+</div>
+<div class="chart-container"><canvas id="chDist"></canvas></div>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;">
+<span data-lang="zh">柱狀圖：10,000 次抽樣的經驗分布；紅線：理論均值</span>
+<span data-lang="en">Bars: empirical distribution of 10,000 samples ｜ Red line: theoretical mean</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="關鍵應用" data-en="KEY APPLICATION">關鍵應用</div>
+<h2 data-zh="三、為什麼 scRNA-seq 用 Negative Binomial？" data-en="III. Why does scRNA-seq use Negative Binomial?">三、為什麼 scRNA-seq 用 Negative Binomial？</h2>
+<div data-lang="zh">
+<p>如果定序是個「公平擲骰子」過程，那麼基因 <em>g</em> 在細胞 <em>c</em> 的計數 <code>X_gc</code> 應該服從 Poisson(μ_gc)，且滿足 var = mean。然而所有真實 scRNA-seq 資料都顯示——<strong>variance ＞ mean</strong>，且差距隨表達量增大。這稱為 <strong>overdispersion</strong>。</p>
+<p>NegBin 透過引入「mean 本身也是隨機」的層級結構解決這個問題：</p>
+</div>
+<div data-lang="en">
+<p>If sequencing were a fair dice-roll, gene <em>g</em>'s count in cell <em>c</em> would follow Poisson(μ_gc), with var = mean. But every real scRNA-seq dataset shows <strong>variance ＞ mean</strong>, increasing with expression. This is <strong>overdispersion</strong>.</p>
+<p>NegBin solves this by adding a hierarchical layer where the mean itself is random:</p>
+</div>
+<div class="eq">X | μ ~ Poisson(μ)<br>μ ~ Gamma(shape = size, rate = size / mean)<br>⇒ X ~ NegBin(mean, size)<br><br>var(X) = mean + mean² / size  ←  if size → ∞ this becomes Poisson</div>
+<div data-lang="zh"><p>因此 <code>size</code> (有時稱 <code>dispersion</code> 或 <code>θ</code>) 是個「<strong>過度離散度的旋鈕</strong>」：size 越小，方差膨脹越多。Splatter 預設 <code>size ≈ 0.1</code>，DESeq2 與 edgeR 都用 NB GLM。</p></div>
+<div data-lang="en"><p>So <code>size</code> (a.k.a. <code>dispersion</code> or <code>θ</code>) is a <strong>knob for excess variance</strong>: smaller size → more dispersion. Splatter defaults to <code>size ≈ 0.1</code>, and DESeq2 / edgeR both use NB GLMs.</p></div>
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>注意參數化差異：</strong>R 的 <code>rnbinom</code> 用 <code>mu</code> 與 <code>size</code>；Python 的 <code>numpy</code> 用 <code>n, p</code>；統計教科書常用 <code>r, p</code>。轉換公式：<code>p = size / (size + mean)</code>。三套 API 不可直接互換！</span>
+<span data-lang="en"><strong>Watch the parameterizations:</strong> R's <code>rnbinom</code> uses <code>mu, size</code>; NumPy uses <code>n, p</code>; textbooks often use <code>r, p</code>. The conversion is <code>p = size / (size + mean)</code>. The three APIs are not directly interchangeable.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="四、從分布抽樣的完整範例" data-en="IV. Complete Sampling Example">四、從分布抽樣的完整範例</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">R</button>
+<button class="code-tab-btn">Python</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — sampling 10,000 cells × 1 gene from Poisson vs NegBin</span>
+<span class="func">set.seed</span>(<span class="num">42</span>)
+mu <span class="op">&lt;-</span> <span class="num">5</span>; n <span class="op">&lt;-</span> <span class="num">10000</span>
+
+x_pois <span class="op">&lt;-</span> <span class="func">rpois</span>(n, lambda <span class="op">=</span> mu)
+x_nb   <span class="op">&lt;-</span> <span class="func">rnbinom</span>(n, mu <span class="op">=</span> mu, size <span class="op">=</span> <span class="num">0.3</span>)  <span class="comment"># overdispersed</span>
+
+<span class="func">cat</span>(<span class="str">"Poisson: mean ="</span>, <span class="func">round</span>(<span class="func">mean</span>(x_pois),<span class="num">2</span>),
+    <span class="str">"  var ="</span>, <span class="func">round</span>(<span class="func">var</span>(x_pois),<span class="num">2</span>), <span class="str">"\n"</span>)
+<span class="func">cat</span>(<span class="str">"NegBin:  mean ="</span>, <span class="func">round</span>(<span class="func">mean</span>(x_nb),<span class="num">2</span>),
+    <span class="str">"  var ="</span>, <span class="func">round</span>(<span class="func">var</span>(x_nb),<span class="num">2</span>), <span class="str">"\n"</span>)
+<span class="comment"># Poisson: var ≈ mean ≈ 5</span>
+<span class="comment"># NegBin:  var ≈ 5 + 5²/0.3 ≈ 88   ← overdispersion</span>
+</pre></div>
+<div class="code-tab-content"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+rng <span class="op">=</span> np.random.default_rng(<span class="num">42</span>)
+mu, n <span class="op">=</span> <span class="num">5</span>, <span class="num">10_000</span>
+
+x_pois <span class="op">=</span> rng.poisson(mu, size<span class="op">=</span>n)
+
+<span class="comment"># NumPy uses (n_success, p) parameterization — convert from (mu, size):</span>
+size <span class="op">=</span> <span class="num">0.3</span>
+p <span class="op">=</span> size <span class="op">/</span> (size <span class="op">+</span> mu)
+x_nb <span class="op">=</span> rng.negative_binomial(n<span class="op">=</span>size, p<span class="op">=</span>p, size<span class="op">=</span>n)
+
+<span class="func">print</span>(<span class="str">f"Poisson: mean=</span>{x_pois.mean():.2f}<span class="str">  var=</span>{x_pois.var():.2f}<span class="str">"</span>)
+<span class="func">print</span>(<span class="str">f"NegBin : mean=</span>{x_nb.mean():.2f}<span class="str">  var=</span>{x_nb.var():.2f}<span class="str">"</span>)
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1. 為什麼 scRNA-seq 不直接用 Poisson 而要用 Negative Binomial？" data-en="Q1. Why does scRNA-seq prefer NegBin over Poisson?">Q1. 為什麼 scRNA-seq 不直接用 Poisson 而要用 Negative Binomial？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Poisson 抽樣太慢" data-en="Poisson is too slow">Poisson 抽樣太慢</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="真實資料有 overdispersion (var &gt; mean)" data-en="Real data has overdispersion (var &gt; mean)">真實資料有 overdispersion (var &gt; mean)</span></div>
+<div class="quiz-opt"><span data-zh="Poisson 不支援負數" data-en="Poisson doesn't support negatives">Poisson 不支援負數</span></div>
+<div class="quiz-opt"><span data-zh="NegBin 計算 p-value 更容易" data-en="NegBin has easier p-values">NegBin 計算 p-value 更容易</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Poisson 強迫 var = mean，但真實 scRNA-seq variance 隨表達量超過 mean。NegBin 透過 Poisson-Gamma 混合捕捉這個現象。</span><span data-lang="en">✓ Poisson forces var = mean, but real scRNA-seq variance grows faster than the mean. NegBin (Poisson-Gamma mixture) captures this.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. 你想模擬一個比例 ∈ [0,1]（如 DNA 甲基化率），最自然的分布是？" data-en="Q2. To simulate a proportion ∈ [0,1] (e.g., methylation rate), the most natural distribution is:">Q2. 你想模擬一個比例 ∈ [0,1]（如 DNA 甲基化率），最自然的分布是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Normal" data-en="Normal">Normal</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="Beta" data-en="Beta">Beta</span></div>
+<div class="quiz-opt"><span data-zh="Poisson" data-en="Poisson">Poisson</span></div>
+<div class="quiz-opt"><span data-zh="Exponential" data-en="Exponential">Exponential</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Beta(α, β) 自然支持 [0,1] 區間，可以靈活造出 U 型、單峰、左偏右偏等形狀。Normal 不被限制在 [0,1]，會抽出無意義的值。</span><span data-lang="en">✓ Beta(α, β) is supported on [0,1] and can be U-shaped, unimodal, skewed. Normal isn't bounded, producing invalid values.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. Gillespie SSA 中，下一個反應的「等待時間」服從什麼分布？" data-en="Q3. In Gillespie SSA, the waiting time to the next reaction follows:">Q3. Gillespie SSA 中，下一個反應的「等待時間」服從什麼分布？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Normal" data-en="Normal">Normal</span></div>
+<div class="quiz-opt"><span data-zh="Uniform" data-en="Uniform">Uniform</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="Exponential" data-en="Exponential">Exponential</span></div>
+<div class="quiz-opt"><span data-zh="Poisson" data-en="Poisson">Poisson</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 連續時間 Markov chain 中，下一事件等待時間 ~ Exp(總傾向 a₀)。這是 Ch 7 Gillespie 演算法的核心。</span><span data-lang="en">✓ In continuous-time Markov chains, waiting time ~ Exp(total propensity a₀). Core idea of Gillespie's algorithm (Ch 7).</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q4. R 的 rnbinom(mu=10, size=0.5) 與 Python 的 rng.negative_binomial(n=?, p=?) 等價設定是？" data-en="Q4. R's rnbinom(mu=10, size=0.5) is equivalent to Python's rng.negative_binomial(n=?, p=?) with:">Q4. R 的 rnbinom(mu=10, size=0.5) 與 Python 的 rng.negative_binomial(n=?, p=?) 等價設定是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="n=10, p=0.5" data-en="n=10, p=0.5">n=10, p=0.5</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="n=0.5, p=0.5/(0.5+10)≈0.048" data-en="n=0.5, p=0.5/(0.5+10)≈0.048">n=0.5, p=0.5/(0.5+10)≈0.048</span></div>
+<div class="quiz-opt"><span data-zh="n=0.5, p=10" data-en="n=0.5, p=10">n=0.5, p=10</span></div>
+<div class="quiz-opt"><span data-zh="兩者無法等價" data-en="They cannot be made equivalent">兩者無法等價</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ R 的 size 對應 NumPy 的 n，且 p = size/(size+mean)。兩個 API 用了完全不同的參數化，這是最常見的 bug 來源。</span><span data-lang="en">✓ R's size = NumPy's n, and p = size/(size+mean). The two APIs use different parameterizations — a common bug source.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="introduction.html"><span class="nav-dir">← Chapter 1</span><span class="nav-title" data-zh="模擬導論" data-en="Introduction">模擬導論</span></a>
+<a href="monte-carlo.html"><span class="nav-dir">Chapter 3 →</span><span class="nav-title" data-zh="Monte Carlo 方法" data-en="Monte Carlo">Monte Carlo 方法</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+// === Distribution explorer ===
+function gammaSample(shape, scale){
+  // Marsaglia & Tsang's method
+  if(shape<1){
+    return gammaSample(shape+1, scale) * Math.pow(Math.random(), 1/shape);
+  }
+  const d=shape-1/3, c=1/Math.sqrt(9*d);
+  while(true){
+    let x,v;
+    do { x=normalSample(0,1); v=1+c*x; } while(v<=0);
+    v=v*v*v;
+    const u=Math.random();
+    if(u<1-0.0331*x*x*x*x) return d*v*scale;
+    if(Math.log(u) < 0.5*x*x + d*(1-v+Math.log(v))) return d*v*scale;
+  }
+}
+function normalSample(mu, sd){
+  const u1=Math.random()||1e-12, u2=Math.random();
+  return mu + sd*Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+}
+function poissonSample(lam){
+  if(lam<30){
+    const L=Math.exp(-lam); let k=0, p=1;
+    do { k++; p*=Math.random(); } while(p>L);
+    return k-1;
+  } else {
+    return Math.max(0, Math.round(normalSample(lam, Math.sqrt(lam))));
+  }
+}
+function nbSample(mu, size){
+  // mu = mean; size = dispersion (R parameterization)
+  // X | lambda ~ Poisson(lambda), lambda ~ Gamma(size, size/mu)
+  const lam=gammaSample(size, mu/size);
+  return poissonSample(lam);
+}
+function betaSample(a,b){
+  const x=gammaSample(a,1), y=gammaSample(b,1);
+  return x/(x+y);
+}
+function logNormalSample(m,s){ return Math.exp(normalSample(m,s)); }
+
+const N_SAMPLES=10000;
+let dist='poisson';
+const ctxD=document.getElementById('chDist').getContext('2d');
+let chD=null;
+
+function sampleAll(){
+  const p1=+document.getElementById('sP1').value;
+  const p2=+document.getElementById('sP2').value;
+  let samples=[], desc1='', desc2='';
+  if(dist==='poisson'){
+    const lam=p1/10;
+    samples=Array.from({length:N_SAMPLES},()=>poissonSample(lam));
+    desc1=`λ = ${lam.toFixed(1)}`; desc2='—';
+  } else if(dist==='nbinom'){
+    const mu=p1/10, size=p2/20;
+    samples=Array.from({length:N_SAMPLES},()=>nbSample(mu,size));
+    desc1=`μ = ${mu.toFixed(1)}`; desc2=`size = ${size.toFixed(2)}`;
+  } else if(dist==='normal'){
+    const mu=p1/10, sd=p2/20;
+    samples=Array.from({length:N_SAMPLES},()=>normalSample(mu,sd));
+    desc1=`μ = ${mu.toFixed(1)}`; desc2=`σ = ${sd.toFixed(2)}`;
+  } else if(dist==='gamma'){
+    const shape=p1/10, scale=p2/20;
+    samples=Array.from({length:N_SAMPLES},()=>gammaSample(shape,scale));
+    desc1=`shape = ${shape.toFixed(1)}`; desc2=`scale = ${scale.toFixed(2)}`;
+  } else if(dist==='beta'){
+    const a=p1/10, b=p2/20;
+    samples=Array.from({length:N_SAMPLES},()=>betaSample(a,b));
+    desc1=`α = ${a.toFixed(1)}`; desc2=`β = ${b.toFixed(2)}`;
+  } else if(dist==='lognormal'){
+    const m=p1/30, s=p2/40;
+    samples=Array.from({length:N_SAMPLES},()=>logNormalSample(m,s));
+    desc1=`μ_log = ${m.toFixed(2)}`; desc2=`σ_log = ${s.toFixed(2)}`;
+  }
+  document.getElementById('valP1').textContent=desc1;
+  document.getElementById('valP2').textContent=desc2;
+  return samples;
+}
+
+function binData(samples){
+  const min=Math.min(...samples), max=Math.max(...samples);
+  const isDiscrete=(dist==='poisson'||dist==='nbinom');
+  if(isDiscrete){
+    const lo=Math.max(0,Math.floor(min)), hi=Math.ceil(max);
+    const counts=Array(hi-lo+1).fill(0);
+    samples.forEach(s=>counts[Math.floor(s)-lo]++);
+    const labels=counts.map((_,i)=>String(lo+i));
+    return {labels, counts};
+  } else {
+    const NB=30;
+    const w=(max-min)/NB;
+    const counts=Array(NB).fill(0);
+    samples.forEach(s=>{
+      const idx=Math.min(NB-1,Math.floor((s-min)/w));
+      counts[idx]++;
+    });
+    const labels=counts.map((_,i)=>(min+w*(i+0.5)).toFixed(2));
+    return {labels, counts};
+  }
+}
+
+function renderDist(){
+  const samples=sampleAll();
+  const mean=samples.reduce((s,v)=>s+v,0)/samples.length;
+  const variance=samples.reduce((s,v)=>s+(v-mean)*(v-mean),0)/samples.length;
+  document.getElementById('statMean').textContent=`mean = ${mean.toFixed(2)}`;
+  document.getElementById('statVarD').textContent=`var = ${variance.toFixed(2)}`;
+  document.getElementById('statRatio').textContent=`var/mean = ${(variance/Math.max(mean,1e-9)).toFixed(2)}`;
+  const {labels, counts}=binData(samples);
+  if(chD) chD.destroy();
+  chD=new Chart(ctxD,{type:'bar',data:{labels,datasets:[
+    {label:'count',data:counts,backgroundColor:'rgba(79,59,139,.7)',borderColor:'#4f3b8b',borderWidth:1}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{display:false},annotation:{}},
+    scales:{x:{title:{display:true,text:'value'},ticks:{maxTicksLimit:12}},y:{title:{display:true,text:'frequency'},beginAtZero:true}}
+  }});
+}
+
+// Param labels switch with distribution
+function updateLabels(){
+  const map={
+    poisson:{l1:'λ (×0.1)',l2:'—'},
+    nbinom:{l1:'μ (×0.1)',l2:'size (×0.05)'},
+    normal:{l1:'μ (×0.1)',l2:'σ (×0.05)'},
+    gamma:{l1:'shape (×0.1)',l2:'scale (×0.05)'},
+    beta:{l1:'α (×0.1)',l2:'β (×0.05)'},
+    lognormal:{l1:'μ_log (×0.033)',l2:'σ_log (×0.025)'}
+  };
+  document.getElementById('lblP1').textContent=map[dist].l1;
+  document.getElementById('lblP2').textContent=map[dist].l2;
+}
+
+document.querySelectorAll('.toggle-btn[data-dist]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.toggle-btn[data-dist]').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    dist=b.dataset.dist;
+    updateLabels();
+    renderDist();
+  });
+});
+['sP1','sP2'].forEach(id=>document.getElementById(id).addEventListener('input',renderDist));
+updateLabels();
+renderDist();
+</script>
+</body></html>

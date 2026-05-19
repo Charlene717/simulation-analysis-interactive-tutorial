@@ -1,0 +1,344 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 1: Introduction · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html" class="active">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 1 / 13</div>
+<h1 data-zh="模擬導論：用模擬思考生物資訊" data-en="Introduction: Thinking with Simulation in Bioinformatics">模擬導論：用模擬思考生物資訊</h1>
+<p class="subtitle" data-lang="zh">當實驗代價昂貴、真值不可得時，模擬讓你能在電腦裡「做」一千次實驗。</p>
+<p class="subtitle" data-lang="en">When experiments are expensive and ground truth is unknowable, simulation lets you "run" a thousand experiments inside a computer.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="為什麼生信工作者需要模擬？" data-en="Why do bioinformaticians need simulation?">為什麼生信工作者需要模擬？</h2>
+<div data-lang="zh">
+<p>在分子生物學中，<strong>真值 (ground truth)</strong> 幾乎永遠不可得——你無法精確知道某個 RNA 分子的真實表達量、某條軌跡的真實偽時序、某對 ligand-receptor 是否真的互動。這讓我們陷入兩難：當你的演算法給出一個答案時，你怎麼知道它是對的？</p>
+<p><strong>模擬是這個僵局的鑰匙。</strong>當我們用已知參數產生「合成資料」時，我們同時也產生了它的真值。如果一個演算法在模擬資料上表現很糟，它在真實資料上幾乎不可能表現得更好。Splatter (2017)、dyngen (2021)、Open Problems (2025) 等工具，本質上都是把「模擬」當作客觀評估的標尺。</p>
+<p>除此之外，模擬還是<strong>探索假設</strong>、<strong>規劃實驗</strong>、<strong>建立直覺</strong>的核心工具——當你不確定該收 100 個 vs 1000 個細胞時，模擬會告訴你答案。</p>
+</div>
+<div data-lang="en">
+<p>In molecular biology, <strong>ground truth</strong> is almost never accessible — you cannot know the true expression of an mRNA molecule, the true pseudotime of a trajectory, or whether a ligand-receptor pair truly interacts. This creates a dilemma: when your algorithm returns an answer, how do you know it is correct?</p>
+<p><strong>Simulation is the key.</strong> By generating synthetic data from known parameters, we also generate its ground truth. If an algorithm fails on simulated data, it is unlikely to succeed on real data. Splatter (2017), dyngen (2021), and Open Problems (2025) all use simulation as the yardstick for objective evaluation.</p>
+<p>Beyond evaluation, simulation is also the central tool for <strong>hypothesis exploration</strong>, <strong>experimental design</strong>, and <strong>intuition building</strong> — when you are not sure whether to capture 100 vs 1000 cells, simulation will tell you.</p>
+</div>
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>核心原則：</strong>「模擬無法證明演算法正確；但能證明演算法錯誤」。一個演算法在模擬中失敗，幾乎一定也會在真實資料中失敗——這已足以淘汰大部分糟糕的方法。</span>
+<span data-lang="en"><strong>Core principle:</strong> Simulation cannot prove an algorithm is correct; it can prove an algorithm is wrong. Methods that fail on simulated data almost certainly fail on real data — and that alone eliminates most bad methods.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="模擬的角色" data-en="ROLES">模擬的角色</div>
+<h2 data-zh="一、模擬在生信中扮演的五種角色" data-en="I. Five Roles of Simulation in Bioinformatics">一、模擬在生信中扮演的五種角色</h2>
+<div class="card-grid cols-2">
+<div class="card"><div class="card-icon">🏆</div><h4 data-zh="① 演算法評估 (Benchmark)" data-en="① Algorithm Benchmark">① 演算法評估</h4>
+<div data-lang="zh"><p>在合成資料上比較 DE / clustering / trajectory 演算法的客觀性能。代表性 benchmark：dynbenchmark (45 軌跡演算法)、SimBench、Open Problems。</p></div>
+<div data-lang="en"><p>Compare DE / clustering / trajectory algorithms on synthetic data with known ground truth. Landmark benchmarks: dynbenchmark (45 trajectory tools), SimBench, Open Problems.</p></div>
+</div>
+<div class="card"><div class="card-icon">📊</div><h4 data-zh="② 樣本數規劃 (Power)" data-en="② Sample-size Planning">② 樣本數規劃</h4>
+<div data-lang="zh"><p>「我該收多少細胞？多少個 biological replicate？」powsimR、scPower 都是<strong>模擬式 power analysis</strong>——比解析公式更貼近真實雜訊結構。</p></div>
+<div data-lang="en"><p>"How many cells? How many biological replicates?" powsimR and scPower are <strong>simulation-based power analyses</strong> — much closer to real noise than analytical formulas.</p></div>
+</div>
+<div class="card"><div class="card-icon">🧠</div><h4 data-zh="③ 假設探索 (Mechanism)" data-en="③ Mechanism Hypotheses">③ 假設探索</h4>
+<div data-lang="zh"><p>把假設機制寫成 ODE / Gillespie 模型，看看「如果這個假設是對的，資料應該長成什麼樣子」。這是系統生物學的核心工作方式。</p></div>
+<div data-lang="en"><p>Encode hypotheses as ODE / Gillespie models, then ask: "If the hypothesis is true, what should the data look like?" This is the systems-biology way of thinking.</p></div>
+</div>
+<div class="card"><div class="card-icon">🎯</div><h4 data-zh="④ 統計推論 (Inference)" data-en="④ Statistical Inference">④ 統計推論</h4>
+<div data-lang="zh"><p>Bootstrap CI、Permutation p-value、MCMC 後驗——許多統計推論「直接用模擬代替了無法解析計算的積分」。</p></div>
+<div data-lang="en"><p>Bootstrap CIs, permutation p-values, MCMC posteriors — many statistical inferences replace intractable integrals with simulation.</p></div>
+</div>
+<div class="card"><div class="card-icon">🧬</div><h4 data-zh="⑤ 真值資料生成 (Ground Truth)" data-en="⑤ Ground-truth Data">⑤ 真值資料生成</h4>
+<div data-lang="zh"><p>例如要評估 RNA velocity 是否準，<strong>沒有任何真實資料能提供「正確的 velocity 方向」</strong>——只能靠 dyngen 等模擬器生成合成 ground truth。</p></div>
+<div data-lang="en"><p>To benchmark RNA velocity, <strong>no real dataset provides the "true velocity vector"</strong> — only simulators like dyngen can supply synthetic ground truth.</p></div>
+</div>
+<div class="card"><div class="card-icon">🛠️</div><h4 data-zh="⑥ 教學與直覺建立" data-en="⑥ Teaching &amp; Intuition">⑥ 教學與直覺</h4>
+<div data-lang="zh"><p>動手調 Splatter 的 dropout 參數，比讀十篇 paper 都更能讓你理解「droupout 在 UMAP 上長什麼樣」。本教程的整個設計哲學。</p></div>
+<div data-lang="en"><p>Tuning Splatter's dropout slider teaches you more about what dropout looks like on a UMAP than reading 10 papers. This is the design philosophy of this entire tutorial.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="分類" data-en="TAXONOMY">分類</div>
+<h2 data-zh="二、模擬方法的四象限" data-en="II. The Four Quadrants of Simulation">二、模擬方法的四象限</h2>
+<div data-lang="zh"><p>模擬方法可以用兩個維度劃分：<strong>時間是連續還是離散？</strong>以及 <strong>狀態是確定還是隨機？</strong></p></div>
+<div data-lang="en"><p>Simulation methods split along two axes: <strong>continuous vs discrete time</strong>, and <strong>deterministic vs stochastic state</strong>.</p></div>
+<table class="comp-table"><thead><tr>
+<th></th>
+<th data-zh="確定性 Deterministic" data-en="Deterministic">確定性 Deterministic</th>
+<th data-zh="隨機性 Stochastic" data-en="Stochastic">隨機性 Stochastic</th>
+</tr></thead><tbody>
+<tr><td><strong data-zh="連續時間 Continuous time" data-en="Continuous time">連續時間</strong></td>
+<td data-lang="zh">ODE (Lotka-Volterra、SIR、酶動力學) — 適合分子濃度高、平均行為主導的系統。</td>
+<td data-lang="en">ODE (Lotka-Volterra, SIR, enzyme kinetics) — for high-concentration systems dominated by mean behavior.</td>
+<td data-lang="zh">SDE / Chemical Langevin、Fokker-Planck — 在 ODE 上加入連續噪音。</td>
+<td data-lang="en">SDE / Chemical Langevin, Fokker-Planck — adds continuous noise on top of ODE.</td>
+</tr>
+<tr><td><strong data-zh="離散時間/事件 Discrete time/events" data-en="Discrete time/events">離散時間/事件</strong></td>
+<td data-lang="zh">差分方程、Boolean network、 cellular automata — 狀態在離散步進更新。</td>
+<td data-lang="en">Difference equations, Boolean networks, cellular automata — states update in discrete steps.</td>
+<td data-lang="zh">Gillespie SSA、Tau-leaping、Markov chain — 每個分子計數變化都是離散事件。</td>
+<td data-lang="en">Gillespie SSA, tau-leaping, Markov chains — each molecular count change is a discrete event.</td>
+</tr>
+</tbody></table>
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>選錯象限的代價：</strong>用 ODE 模擬基因表達（分子數常 <10）會完全錯失「bursting」現象；用 Gillespie 模擬代謝路徑（分子數 >10^6）則會慢到無法忍受。Tau-leaping 與 hybrid ODE-SSA 方法的存在，就是為了在這之間找到平衡。</span>
+<span data-lang="en"><strong>Cost of picking the wrong quadrant:</strong> ODE for gene expression (often <10 molecules) misses "bursting" entirely; Gillespie for metabolic pathways (>10^6 molecules) is intolerably slow. Tau-leaping and hybrid ODE-SSA methods exist exactly to bridge this gap.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="確定性 vs 隨機性：同一個系統，兩種命運" data-en="Deterministic vs Stochastic: One System, Two Fates">確定性 vs 隨機性：同一個系統，兩種命運</h2>
+<div data-lang="zh"><p>下方模擬同一個「線性死亡」系統 <code>dN/dt = -k·N</code>，起始 <code>N₀ = 20</code>。當分子數低時，隨機性主導——每次模擬都會得到不同結果，且<strong>有機會在中途就因隨機事件清零</strong>。當分子數高時，個別軌跡迅速收斂到 ODE 預測值。試試拖滑桿改變初始分子數，觀察兩者之間的差距。</p></div>
+<div data-lang="en"><p>Below, we simulate the same "linear decay" system <code>dN/dt = -k·N</code> with starting count <code>N₀ = 20</code>. When molecule counts are low, stochasticity dominates — every run differs, and the system can <strong>hit zero mid-trajectory by chance</strong>. When counts are high, individual stochastic trajectories converge tightly to the ODE prediction. Drag the slider to vary initial molecule count and see the gap close.</p></div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span data-zh="初始分子數 N₀" data-en="Initial count N₀">初始分子數 N₀</span> <span id="valN0">20</span></label><input type="range" id="sN0" min="2" max="500" value="20" step="2"></div>
+<div class="slider-group"><label><span data-zh="速率常數 k" data-en="Rate k">速率常數 k</span> <span id="valK">0.20</span></label><input type="range" id="sK" min="5" max="100" value="20" step="1"></div>
+<div class="slider-group"><label><span data-zh="隨機軌跡數" data-en="# of stochastic trajectories">隨機軌跡數</span> <span id="valM">8</span></label><input type="range" id="sM" min="1" max="30" value="8" step="1"></div>
+<div class="sim-stats"><span class="sim-stat" id="statODE">—</span><span class="sim-stat pass" id="statMeanSSA">—</span><span class="sim-stat warn" id="statVar">—</span></div>
+<div class="chart-container"><canvas id="chDet"></canvas></div>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;">
+<span data-lang="zh">紅線：ODE 解析解 N(t)=N₀·exp(-kt) ｜ 灰線：Gillespie 隨機軌跡 ｜ 紫線：100 條軌跡平均</span>
+<span data-lang="en">Red: ODE analytical N(t)=N₀·exp(-kt) ｜ Gray: Gillespie stochastic trajectories ｜ Purple: mean of 100 runs</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="生信中的模擬地圖" data-en="THE MAP">生信中的模擬地圖</div>
+<h2 data-zh="三、生物資訊中的模擬全景" data-en="III. A Map of Simulation in Bioinformatics">三、生物資訊中的模擬全景</h2>
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4 data-zh="序列層級" data-en="Sequence-level">序列層級</h4>
+<div data-lang="zh"><p>ART、wgsim、pbsim 模擬定序錯誤模式。NEAT-genReads 加入 SNV/indel。用途：評估 variant caller、aligner、assembler。</p></div>
+<div data-lang="en"><p>ART, wgsim, pbsim simulate sequencing-error models. NEAT-genReads adds SNVs/indels. Uses: benchmarking variant callers, aligners, assemblers.</p></div>
+</div>
+<div class="workflow-step" data-step="2"><h4 data-zh="計數矩陣層級" data-en="Count-matrix level">計數矩陣層級</h4>
+<div data-lang="zh"><p>Splatter、scDesign2/3、SymSim 模擬 cell × gene 計數矩陣。本教程 <a href="scrna-simulation.html">Ch 9</a> 詳述。</p></div>
+<div data-lang="en"><p>Splatter, scDesign2/3, SymSim simulate cell × gene count matrices. See <a href="scrna-simulation.html">Ch 9</a> for full coverage.</p></div>
+</div>
+<div class="workflow-step" data-step="3"><h4 data-zh="軌跡/狀態層級" data-en="Trajectory / state level">軌跡/狀態層級</h4>
+<div data-lang="zh"><p>dyngen、PROSSTT 模擬發育軌跡與 RNA velocity 真值（<a href="trajectory-simulation.html">Ch 10</a>）。</p></div>
+<div data-lang="en"><p>dyngen, PROSSTT for developmental trajectories and RNA velocity ground truth (<a href="trajectory-simulation.html">Ch 10</a>).</p></div>
+</div>
+<div class="workflow-step" data-step="4"><h4 data-zh="空間/組織層級" data-en="Spatial / tissue level">空間/組織層級</h4>
+<div data-lang="zh"><p>SRTsim、scMultiSim、spaSim 模擬空間表現與 niche 互動（<a href="spatial-multiomics-sim.html">Ch 11</a>）。</p></div>
+<div data-lang="en"><p>SRTsim, scMultiSim, spaSim simulate spatial expression and niche interaction (<a href="spatial-multiomics-sim.html">Ch 11</a>).</p></div>
+</div>
+<div class="workflow-step" data-step="5"><h4 data-zh="系統/網路層級" data-en="System / network level">系統/網路層級</h4>
+<div data-lang="zh"><p>COPASI、Tellurium、BioNetGen、BoolNet、MaBoSS 模擬反應網路與細胞狀態（<a href="ode-dynamics.html">Ch 6-8</a>）。</p></div>
+<div data-lang="en"><p>COPASI, Tellurium, BioNetGen, BoolNet, MaBoSS simulate reaction networks and cell states (<a href="ode-dynamics.html">Ch 6-8</a>).</p></div>
+</div>
+<div class="workflow-step" data-step="6"><h4 data-zh="族群/流行病學層級" data-en="Population / epidemiology level">族群/流行病學層級</h4>
+<div data-lang="zh"><p>SIR / SEIR 模型、agent-based 流行病模擬、splatPop 族群結構 scRNA-seq。</p></div>
+<div data-lang="en"><p>SIR/SEIR compartmental, agent-based epidemic simulators, splatPop population-structured scRNA-seq.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼起手式" data-en="GETTING STARTED">程式碼起手式</div>
+<h2 data-zh="四、第一個模擬：兩行就上手" data-en="IV. Your First Simulation: Two Lines">四、第一個模擬：兩行就上手</h2>
+<div data-lang="zh"><p>下方展示在 R 與 Python 中各跑一個極簡模擬：從 Poisson(λ=5) 分布抽 10,000 個樣本，並計算經驗均值與變異數（理論上都應接近 5）。</p></div>
+<div data-lang="en"><p>The simplest possible simulation in R and Python: draw 10,000 samples from Poisson(λ=5) and compute empirical mean and variance (both should be ≈ 5 in theory).</p></div>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">R</button>
+<button class="code-tab-btn">Python</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — your first simulation</span>
+<span class="func">set.seed</span>(<span class="num">42</span>)
+x <span class="op">&lt;-</span> <span class="func">rpois</span>(n <span class="op">=</span> <span class="num">1e4</span>, lambda <span class="op">=</span> <span class="num">5</span>)
+
+<span class="func">cat</span>(<span class="str">"mean ="</span>, <span class="func">mean</span>(x), <span class="str">"\n"</span>)   <span class="comment"># ≈ 5.00</span>
+<span class="func">cat</span>(<span class="str">"var  ="</span>, <span class="func">var</span>(x),  <span class="str">"\n"</span>)   <span class="comment"># ≈ 5.00 (Poisson: mean == var)</span>
+
+<span class="comment"># Quick histogram</span>
+<span class="func">hist</span>(x, breaks <span class="op">=</span> <span class="num">0</span><span class="op">:</span><span class="func">max</span>(x), main <span class="op">=</span> <span class="str">"Poisson(5) — 10,000 samples"</span>)
+</pre></div>
+<div class="code-tab-content"><pre><span class="comment"># Python — your first simulation</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+rng <span class="op">=</span> np.random.default_rng(<span class="num">42</span>)
+x <span class="op">=</span> rng.poisson(lam<span class="op">=</span><span class="num">5</span>, size<span class="op">=</span><span class="num">10000</span>)
+
+<span class="func">print</span>(<span class="str">f"mean = </span>{x.mean():.3f}<span class="str">"</span>)   <span class="comment"># ≈ 5.000</span>
+<span class="func">print</span>(<span class="str">f"var  = </span>{x.var():.3f}<span class="str">"</span>)    <span class="comment"># ≈ 5.000</span>
+
+plt.hist(x, bins<span class="op">=</span><span class="func">range</span>(x.max()<span class="op">+</span><span class="num">2</span>))
+plt.title(<span class="str">"Poisson(5) — 10,000 samples"</span>); plt.show()
+</pre></div>
+</div>
+<div class="callout tip"><span class="callout-icon">🔑</span><div>
+<span data-lang="zh"><strong>關鍵守則：始終設置種子 (seed)。</strong>模擬結果若無法重現，就失去了科學意義。R 用 <code>set.seed()</code>，Python 用 <code>np.random.default_rng(seed)</code>（取代舊式 <code>np.random.seed</code>，更安全）。</span>
+<span data-lang="en"><strong>Golden rule: always set a seed.</strong> Unreproducible simulations have no scientific value. Use <code>set.seed()</code> in R; use <code>np.random.default_rng(seed)</code> in Python (preferred over the legacy <code>np.random.seed</code>).</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="陷阱" data-en="PITFALLS">陷阱</div>
+<h2 data-zh="五、初學者常見的五個陷阱" data-en="V. Five Pitfalls for Beginners">五、初學者常見的五個陷阱</h2>
+<div class="card-grid cols-2">
+<div class="card"><h4 data-zh="① 用太簡單的模型評估方法" data-en="① Using too-simple a model">① 用太簡單的模型評估方法</h4>
+<div data-lang="zh"><p>用 Poisson 而非 NegBin 模擬 scRNA-seq，會讓所有方法看起來都很好。模擬模型必須接近真實資料的雜訊結構 (見 SimBench 2021)。</p></div>
+<div data-lang="en"><p>Using Poisson rather than NegBin for scRNA-seq makes every method look good. The simulator must mimic real data's noise structure (see SimBench 2021).</p></div>
+</div>
+<div class="card"><h4 data-zh="② 忘記隨機性，只跑一次" data-en="② Forgetting variance — single run">② 忘記隨機性，只跑一次</h4>
+<div data-lang="zh"><p>一次模擬的結果可能完全是運氣。每組設定至少跑 30-100 個 seed，回報均值±SD。</p></div>
+<div data-lang="en"><p>A single run may be entirely luck. Run 30-100 seeds per setting and report mean ± SD.</p></div>
+</div>
+<div class="card"><h4 data-zh="③ 圈內 vs 圈外驗證" data-en="③ Sim-only validation">③ 圈內 vs 圈外驗證</h4>
+<div data-lang="zh"><p>在 Splatter 上表現好的方法，未必在真實資料上好——尤其當該方法剛好「假設了 Splatter 的生成模型」。永遠搭配真實資料驗證。</p></div>
+<div data-lang="en"><p>Methods that win on Splatter may not win on real data — especially if they assume Splatter's generative model. Always pair simulation with real-data validation.</p></div>
+</div>
+<div class="card"><h4 data-zh="④ 沒有設種子" data-en="④ No random seed">④ 沒有設種子</h4>
+<div data-lang="zh"><p>下一個 reviewer 跑你的 code 結果完全不一樣 → 災難。每個 stage 都要明確設 seed，並記錄使用版本與作業系統。</p></div>
+<div data-lang="en"><p>The next reviewer's run produces totally different numbers — disaster. Set seeds at every stage and document version and OS.</p></div>
+</div>
+<div class="card"><h4 data-zh="⑤ p-hacking by simulator" data-en="⑤ p-hacking by simulator">⑤ p-hacking by simulator</h4>
+<div data-lang="zh"><p>「我嘗試了 7 種模擬器，挑了讓我方法看起來最好的那個」——這是科學欺詐。預先註冊模擬設定。</p></div>
+<div data-lang="en"><p>"I tried 7 simulators and picked the one that made my method look best" — this is scientific misconduct. Pre-register simulation settings.</p></div>
+</div>
+<div class="card"><h4 data-zh="⑥ 對「合成 ≠ 真實」的盲點" data-en="⑥ Blind spot: synthetic ≠ real">⑥ 對「合成 ≠ 真實」的盲點</h4>
+<div data-lang="zh"><p>模擬永遠是真實的簡化。它能否定方法、能引導直覺，但不能取代真實資料。最強的論文是「真實資料 + 模擬」的組合拳。</p></div>
+<div data-lang="en"><p>Simulation is always a simplification of reality. It can falsify methods and build intuition, but it cannot replace real data. The strongest papers combine real and simulated evidence.</p></div>
+</div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1. 下列何者最能解釋「為什麼演算法基準測試需要模擬資料」？" data-en="Q1. Which best explains why algorithm benchmarks need simulated data?">Q1. 下列何者最能解釋「為什麼演算法基準測試需要模擬資料」？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="模擬資料比較便宜" data-en="Simulated data is cheaper">模擬資料比較便宜</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="真實資料缺乏可靠的 ground truth" data-en="Real data lacks reliable ground truth">真實資料缺乏可靠的 ground truth</span></div>
+<div class="quiz-opt"><span data-zh="模擬資料總是更乾淨" data-en="Simulated data is always cleaner">模擬資料總是更乾淨</span></div>
+<div class="quiz-opt"><span data-zh="reviewer 偏好模擬資料" data-en="Reviewers prefer simulations">reviewer 偏好模擬資料</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 模擬能同時生成資料 <em>與</em> 對應真值——這是真實資料做不到的。便宜或乾淨都不是主要動機。</span><span data-lang="en">✓ Simulation generates data <em>and</em> its ground truth simultaneously — something real data cannot. Cost and cleanliness are secondary.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. 當你模擬一個只有 5 個分子的基因表達系統，最不適合的方法是？" data-en="Q2. For a gene-expression system with only 5 molecules, the LEAST suitable method is:">Q2. 當你模擬一個只有 5 個分子的基因表達系統，最不適合的方法是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="1"><span data-zh="ODE (確定性連續)" data-en="ODE (deterministic, continuous)">ODE (確定性連續)</span></div>
+<div class="quiz-opt"><span data-zh="Gillespie SSA" data-en="Gillespie SSA">Gillespie SSA</span></div>
+<div class="quiz-opt"><span data-zh="Tau-leaping" data-en="Tau-leaping">Tau-leaping</span></div>
+<div class="quiz-opt"><span data-zh="連續時間 Markov chain" data-en="Continuous-time Markov chain">連續時間 Markov chain</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ ODE 假設「分子數連續」——當實際分子只有 5 個時，這個近似嚴重失真，而且會錯失 bursting 等隨機現象。</span><span data-lang="en">✓ ODE assumes continuous concentrations — for just 5 molecules this is severely wrong and misses bursting.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. 下列何者 NOT 是良好的模擬實驗實踐？" data-en="Q3. Which is NOT a good simulation practice?">Q3. 下列何者 NOT 是良好的模擬實驗實踐？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="每組設定跑 30+ seed 並報告 mean±SD" data-en="Run 30+ seeds per setting, report mean±SD">每組設定跑 30+ seed 並報告 mean±SD</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="嘗試 7 種模擬器，挑結果最有利的呈現" data-en="Try 7 simulators and report only the most favourable">嘗試 7 種模擬器，挑結果最有利的呈現</span></div>
+<div class="quiz-opt"><span data-zh="預先註冊模擬設定" data-en="Pre-register simulation settings">預先註冊模擬設定</span></div>
+<div class="quiz-opt"><span data-zh="同時搭配真實資料驗證" data-en="Validate on real data alongside">同時搭配真實資料驗證</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 這就是 simulator-based p-hacking——科學欺詐。預先註冊與多模擬器報告才是正道。</span><span data-lang="en">✓ This is simulator-based p-hacking — scientific misconduct. Pre-register and report across simulators.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="index.html"><span class="nav-dir">← Home</span><span class="nav-title" data-zh="回到主頁" data-en="Back to hub">回到主頁</span></a>
+<a href="random-numbers.html"><span class="nav-dir">Chapter 2 →</span><span class="nav-title" data-zh="隨機數與機率分布" data-en="Random Numbers &amp; Distributions">隨機數與機率分布</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+// === Deterministic vs stochastic simulator ===
+const ctxDet=document.getElementById('chDet').getContext('2d');
+let chDet=null;
+function gillespieDecay(N0,k,tMax,steps){
+  // SSA for N -> 0 with rate k*N
+  const ts=[0], ns=[N0];
+  let t=0,n=N0;
+  while(t<tMax && n>0){
+    const a=k*n;
+    const dt=-Math.log(Math.random())/a;
+    t+=dt;
+    if(t>tMax) break;
+    n-=1;
+    ts.push(t); ns.push(n);
+  }
+  // Sample on the requested grid
+  const grid=Array.from({length:steps},(_,i)=>i*tMax/(steps-1));
+  const out=grid.map(g=>{
+    // step function: value at time g = ns at largest ts <= g
+    let lo=0, hi=ts.length-1, idx=0;
+    while(lo<=hi){const m=(lo+hi)>>1; if(ts[m]<=g){idx=m; lo=m+1;} else hi=m-1;}
+    return ns[idx];
+  });
+  return out;
+}
+function render(){
+  const N0=+document.getElementById('sN0').value;
+  const k=(+document.getElementById('sK').value)/100;
+  const M=+document.getElementById('sM').value;
+  document.getElementById('valN0').textContent=N0;
+  document.getElementById('valK').textContent=k.toFixed(2);
+  document.getElementById('valM').textContent=M;
+  const tMax=20;
+  const STEPS=80;
+  const grid=Array.from({length:STEPS},(_,i)=>i*tMax/(STEPS-1));
+  // ODE
+  const ode=grid.map(t=>N0*Math.exp(-k*t));
+  // M trajectories
+  const trajs=Array.from({length:M},()=>gillespieDecay(N0,k,tMax,STEPS));
+  // Mean of 100 for the purple line
+  const trajs100=Array.from({length:100},()=>gillespieDecay(N0,k,tMax,STEPS));
+  const mean100=grid.map((_,i)=>trajs100.reduce((s,t)=>s+t[i],0)/100);
+  // Variance summary at t=10
+  const idx=Math.floor(STEPS/2);
+  const vals=trajs100.map(t=>t[idx]);
+  const m=vals.reduce((s,v)=>s+v,0)/vals.length;
+  const v=vals.reduce((s,x)=>s+(x-m)*(x-m),0)/vals.length;
+  document.getElementById('statODE').textContent=`ODE @ t=10 → ${ode[idx].toFixed(2)}`;
+  document.getElementById('statMeanSSA').textContent=`SSA mean (100) @ t=10 → ${m.toFixed(2)}`;
+  document.getElementById('statVar').textContent=`SSA CV @ t=10 → ${(Math.sqrt(v)/Math.max(m,1e-9)).toFixed(2)}`;
+  const datasets=[
+    {label:'ODE',data:ode,borderColor:'#c0392b',borderWidth:3,fill:false,pointRadius:0,tension:.2},
+    {label:'SSA mean (n=100)',data:mean100,borderColor:'#4f3b8b',borderWidth:2.5,borderDash:[6,4],fill:false,pointRadius:0,tension:.2},
+    ...trajs.map((t,i)=>({label:i===0?'SSA':'',data:t,borderColor:'rgba(80,80,80,.35)',borderWidth:1,fill:false,pointRadius:0,tension:.05,stepped:true}))
+  ];
+  if(chDet) chDet.destroy();
+  chDet=new Chart(ctxDet,{type:'line',data:{labels:grid.map(t=>t.toFixed(1)),datasets},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{labels:{filter:i=>i.text!==''}}},
+    scales:{x:{title:{display:true,text:'time t'}},y:{title:{display:true,text:'N(t)'},beginAtZero:true}}
+  }});
+}
+['sN0','sK','sM'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+render();
+</script>
+</body></html>

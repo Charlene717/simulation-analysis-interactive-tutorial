@@ -1,0 +1,267 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 8: GRN &amp; Boolean Networks · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html" class="active">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 8 / 13</div>
+<h1 data-zh="基因調控網路與 Boolean Networks" data-en="Gene Regulatory Networks &amp; Boolean Networks">基因調控網路與 Boolean Networks</h1>
+<p class="subtitle" data-lang="zh">從 Kauffman 1969 到 MaBoSS——細胞身分認同是動力系統的吸引子。</p>
+<p class="subtitle" data-lang="en">From Kauffman 1969 to MaBoSS — cell identity is an attractor of a dynamical system.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="核心想法" data-en="CORE IDEA">核心想法</div>
+<h2 data-zh="一、為什麼用 Boolean 模型？" data-en="I. Why Boolean Models?">一、為什麼用 Boolean 模型？</h2>
+<div data-lang="zh">
+<p>ODE 與 SSA 需要精確的速率常數——但對大多數 GRN 我們<strong>不知道這些參數</strong>。Stuart Kauffman 1969 提出激進簡化：</p>
+<ul>
+<li>每個基因只有<strong>兩個狀態</strong>：ON (1) 或 OFF (0)</li>
+<li>下一時刻的狀態由一個 Boolean 函數決定：<code>x_i(t+1) = f_i(x_{j₁}, x_{j₂}, ..., x_{jₖ})</code></li>
+<li>所有基因<strong>同步更新</strong>（也有 asynchronous 變體）</li>
+</ul>
+<p>這個簡化驚人地有效——能描述細胞分化、發育路徑、癌症狀態切換等高層次行為。<strong>細胞身分 = 動力系統的吸引子 (attractor)</strong>，這是 Stuart Kauffman 的著名洞見。</p>
+</div>
+<div data-lang="en">
+<p>ODEs and SSA need accurate rate constants — but for most GRNs <strong>we don't know them</strong>. Kauffman's 1969 radical simplification:</p>
+<ul>
+<li>Each gene has just <strong>two states</strong>: ON (1) or OFF (0)</li>
+<li>Next-step state from a Boolean function: <code>x_i(t+1) = f_i(x_{j₁}, x_{j₂}, ..., x_{jₖ})</code></li>
+<li>All genes update <strong>synchronously</strong> (asynchronous variants exist)</li>
+</ul>
+<p>This simplification is surprisingly effective — it captures cell differentiation, developmental paths, and cancer state switches. <strong>Cell identity = an attractor of a dynamical system</strong>: Kauffman's famous insight.</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="核心概念" data-en="CORE CONCEPTS">核心概念</div>
+<h2 data-zh="二、Attractor、Basin、State space" data-en="II. Attractors, Basins, State Space">二、Attractor、Basin、State space</h2>
+<div class="card-grid cols-2">
+<div class="card"><h4 data-zh="🎯 Fixed-point attractor" data-en="🎯 Fixed-point attractor">🎯 Fixed-point attractor</h4>
+<div data-lang="zh"><p>從某個初始狀態出發，最終會穩定在一個固定向量 (x*₁, ..., x*ₙ) 永不變。<strong>對應細胞類型</strong>——終末分化細胞、穩定表型。</p></div>
+<div data-lang="en"><p>From an initial state, the system settles to a fixed vector (x*₁, ..., x*ₙ) and never moves. Corresponds to a <strong>cell type</strong> — terminally differentiated cells, stable phenotypes.</p></div>
+</div>
+<div class="card"><h4 data-zh="🔄 Cyclic attractor" data-en="🔄 Cyclic attractor">🔄 Cyclic attractor</h4>
+<div data-lang="zh"><p>狀態週期性循環。<strong>對應細胞週期、晝夜節律</strong>等振盪現象。</p></div>
+<div data-lang="en"><p>Periodic state cycle. Corresponds to <strong>cell-cycle, circadian rhythms</strong>.</p></div>
+</div>
+<div class="card"><h4 data-zh="🏞️ Basin of attraction" data-en="🏞️ Basin of attraction">🏞️ Basin of attraction</h4>
+<div data-lang="zh"><p>會收斂到同一個 attractor 的所有初始狀態組成的集合。<strong>大 basin = 穩健 (robust) 細胞身分</strong>；小 basin 容易被擾動切換。</p></div>
+<div data-lang="en"><p>Set of all initial states that converge to the same attractor. <strong>Large basin = robust cell identity</strong>; small basin = perturbation-sensitive.</p></div>
+</div>
+<div class="card"><h4 data-zh="🌐 State space size" data-en="🌐 State space size">🌐 State space size</h4>
+<div data-lang="zh"><p>n 個基因的 Boolean 系統有 2ⁿ 個狀態。20 個基因就是 10⁶，50 個基因 10¹⁵——這就是為什麼需要演算法而非窮舉。</p></div>
+<div data-lang="en"><p>n Boolean genes give 2ⁿ states. 20 genes → 10⁶, 50 genes → 10¹⁵ — algorithmic exploration is essential.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="三、3-基因互斥網路：Cell Fate Switch" data-en="III. Three-Gene Mutual Exclusion: Cell Fate Switch">三、3-基因互斥網路：Cell Fate Switch</h2>
+<div data-lang="zh"><p>典型雙穩態 motif：兩個轉錄因子彼此抑制，加上一個共同活化因子。例如 PU.1 vs GATA1 在造血細胞分化中的互斥。下方對 8 個初始狀態同步更新，看每個狀態收斂到哪個 attractor。</p></div>
+<div data-lang="en"><p>Classic bistability motif: two TFs mutually repress while sharing an activator (e.g., PU.1 vs GATA1 in hematopoietic fate). Below we synchronously update from all 8 initial states and see which attractor each reaches.</p></div>
+<div class="eq" style="font-size:.9rem;">A(t+1) = A(t) AND NOT B(t)<br>B(t+1) = B(t) AND NOT A(t)<br>C(t+1) = A(t) OR B(t)</div>
+<div class="interactive-panel">
+<div class="sim-stats">
+<span class="sim-stat pass" id="statAtt">attractors found: —</span>
+</div>
+<div id="basinTable" style="margin:18px 0;"></div>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;">
+<span data-lang="zh">每一列：從該初始狀態同步更新 10 步，最後狀態 = 這個 basin 的 attractor</span>
+<span data-lang="en">Each row: synchronous update for 10 steps from this initial state; final state = the basin's attractor</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="變體" data-en="VARIANTS">變體</div>
+<h2 data-zh="四、Boolean Network 的進階變體" data-en="IV. Advanced Boolean Variants">四、Boolean Network 的進階變體</h2>
+<table class="comp-table"><thead><tr><th data-zh="變體" data-en="Variant">變體</th><th data-zh="特色" data-en="Feature">特色</th><th data-zh="工具" data-en="Tool">工具</th></tr></thead><tbody>
+<tr><td><strong>Synchronous Boolean</strong></td><td data-zh="所有節點同步更新；簡單但人為" data-en="All nodes update synchronously; simple but artificial">同步更新</td><td>BoolNet (Müssel 2010)</td></tr>
+<tr><td><strong>Asynchronous Boolean</strong></td><td data-zh="每步隨機選一節點更新；更生理化但路徑變多" data-en="One random node per step; more biological but more paths">隨機節點更新</td><td>BoolNet, GINsim</td></tr>
+<tr><td><strong>Probabilistic Boolean (PBN)</strong></td><td data-zh="每個節點有多個 Boolean 函數，按機率選擇" data-en="Each node has multiple Boolean functions, selected by probability">多個 Boolean 函數</td><td>optPBN</td></tr>
+<tr><td><strong>Continuous-time Markov (MaBoSS)</strong></td><td data-zh="每個 transition 有 up/down rate，用 SSA 模擬" data-en="Each transition has up/down rate, simulated by SSA">每 transition 有速率</td><td>MaBoSS (Stoll 2017)</td></tr>
+<tr><td><strong>Multi-valued logic</strong></td><td data-zh="3 個或更多離散水平" data-en="3+ discrete levels">3+ 離散水平</td><td>GINsim, BoolSiM</td></tr>
+</tbody></table>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="從資料學習 GRN" data-en="LEARNING FROM DATA">從資料學習 GRN</h2>
+<h2 data-zh="五、用 scRNA-seq 推論 GRN" data-en="V. Inferring GRNs from scRNA-seq">五、用 scRNA-seq 推論 GRN</h2>
+<div class="card-grid cols-2">
+<div class="card"><h4>🌳 GENIE3 / GRNBoost2</h4>
+<div data-lang="zh"><p>把「TF → target」當回歸問題，用 random forest / gradient boosting 算特徵重要度。SCENIC pipeline 的核心。</p></div>
+<div data-lang="en"><p>Frames "TF → target" as regression with random forest / gradient boosting. The heart of the SCENIC pipeline.</p></div>
+</div>
+<div class="card"><h4>🔄 SCENIC / pySCENIC</h4>
+<div data-lang="zh"><p>結合 GRNBoost2 + motif enrichment (RcisTarget) 過濾出有 TF binding 證據的網路；再算每個 regulon 在每個細胞的活性。</p></div>
+<div data-lang="en"><p>Combines GRNBoost2 + motif enrichment (RcisTarget) to keep TF-supported edges; scores each regulon's activity per cell.</p></div>
+</div>
+<div class="card"><h4>📐 CellOracle</h4>
+<div data-lang="zh"><p>結合 scATAC-seq + scRNA-seq，建立 cis-regulatory 引導的 GRN，用 in silico perturbation 預測 TF KO 效應。</p></div>
+<div data-lang="en"><p>Joint scATAC + scRNA to build cis-regulatory-guided GRNs; performs in silico perturbations to predict TF KO effects.</p></div>
+</div>
+<div class="card"><h4>🌊 RNA velocity-based</h4>
+<div data-lang="zh"><p>Dynamo / VELOCYTO 用 RNA velocity 提供「方向資訊」，比靜態相關推論更可信。</p></div>
+<div data-lang="en"><p>Dynamo / VELOCYTO use RNA velocity to provide directional information, more credible than static correlations.</p></div>
+</div>
+</div>
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>BEELINE benchmark (Pratapa 2020)</strong> 在合成資料上比較了 12 種 GRN 推論演算法——結論是<strong>所有方法都遠不如人意</strong>，且基於 RF 的方法 (GENIE3、GRNBoost2) 普遍勝過更複雜的 deep-learning 方法。</span>
+<span data-lang="en"><strong>BEELINE benchmark (Pratapa 2020)</strong> compared 12 GRN inference methods on simulated data — conclusion: <strong>all methods are far from satisfactory</strong>, and RF-based methods (GENIE3, GRNBoost2) generally beat more complex deep-learning approaches.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="六、實作 Boolean Network" data-en="VI. Implementing Boolean Networks">六、實作 Boolean Network</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">R (BoolNet)</button>
+<button class="code-tab-btn">Python</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — BoolNet for the mutual-exclusion motif</span>
+<span class="kw">library</span>(BoolNet)
+
+net <span class="op">&lt;-</span> <span class="func">loadNetwork</span>(<span class="func">textConnection</span>(
+<span class="str">"targets, factors
+A, A &amp; ! B
+B, B &amp; ! A
+C, A | B"</span>))
+
+attractors <span class="op">&lt;-</span> <span class="func">getAttractors</span>(net)
+<span class="func">print</span>(attractors)
+<span class="comment"># Three fixed-point attractors found: (0,0,0), (1,0,1), (0,1,1)</span>
+
+<span class="comment"># Compute basin sizes</span>
+basin <span class="op">&lt;-</span> <span class="func">sapply</span>(attractors<span class="op">$</span>attractors,
+                <span class="kw">function</span>(a) a<span class="op">$</span>basinSize)
+</pre></div>
+<div class="code-tab-content"><pre><span class="comment"># Python — bare-bones Boolean simulator</span>
+<span class="kw">import</span> itertools, numpy <span class="kw">as</span> np
+genes <span class="op">=</span> [<span class="str">'A'</span>, <span class="str">'B'</span>, <span class="str">'C'</span>]
+<span class="kw">def</span> <span class="func">update</span>(s):
+    A, B, C <span class="op">=</span> s
+    <span class="kw">return</span> (A <span class="kw">and</span> <span class="kw">not</span> B, B <span class="kw">and</span> <span class="kw">not</span> A, A <span class="kw">or</span> B)
+
+attractors, basin <span class="op">=</span> {}, {}
+<span class="kw">for</span> s0 <span class="kw">in</span> itertools.product([<span class="num">0</span>,<span class="num">1</span>], repeat<span class="op">=</span><span class="num">3</span>):
+    s, seen <span class="op">=</span> s0, []
+    <span class="kw">while</span> s <span class="kw">not</span> <span class="kw">in</span> seen:
+        seen.append(s); s <span class="op">=</span> update(s)
+    <span class="comment"># Last reached state is the attractor (point or cycle entry)</span>
+    att <span class="op">=</span> s
+    attractors.setdefault(att, []).append(s0)
+<span class="kw">for</span> a, b <span class="kw">in</span> attractors.items():
+    <span class="func">print</span>(<span class="str">f"attractor </span>{a}<span class="str"> | basin size </span>{<span class="func">len</span>(b)}<span class="str">"</span>)
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+<div class="quiz-q">
+<p data-zh="Q1. 在 Boolean network 中，「細胞身分」最自然對應到？" data-en="Q1. In a Boolean network, &quot;cell identity&quot; most naturally corresponds to:">Q1. 在 Boolean network 中，「細胞身分」最自然對應到？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="某個特定基因 ON" data-en="A specific gene being ON">某個特定基因 ON</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="一個 attractor (吸引子)" data-en="An attractor">一個 attractor (吸引子)</span></div>
+<div class="quiz-opt"><span data-zh="網路的拓樸" data-en="The network's topology">網路的拓樸</span></div>
+<div class="quiz-opt"><span data-zh="鄰居節點數" data-en="Node degree">鄰居節點數</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Kauffman 的核心洞見：每種終末分化的細胞 = 一個 attractor。Basin 大小反映該細胞身分的穩健性 (robustness)。</span><span data-lang="en">✓ Kauffman's central insight: every terminal cell state = an attractor. Basin size reflects identity robustness.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. 50 個基因的 Boolean 系統，狀態空間大小為？" data-en="Q2. A 50-gene Boolean system has a state space of size:">Q2. 50 個基因的 Boolean 系統，狀態空間大小為？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="50" data-en="50">50</span></div>
+<div class="quiz-opt"><span data-zh="2 × 50 = 100" data-en="2 × 50 = 100">2 × 50 = 100</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="2⁵⁰ ≈ 10¹⁵" data-en="2⁵⁰ ≈ 10¹⁵">2⁵⁰ ≈ 10¹⁵</span></div>
+<div class="quiz-opt"><span data-zh="50² = 2500" data-en="50² = 2500">50² = 2500</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ n 個 Boolean 變數有 2ⁿ 種狀態。窮舉 50 基因網路需 ~10¹⁵ 計算——這就是為什麼需要 attractor-finding 演算法（如 SAT-based、BDD）。</span><span data-lang="en">✓ 2ⁿ states for n Boolean variables. 50 genes → 10¹⁵ — far beyond brute force, hence SAT- or BDD-based attractor finders.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. BEELINE benchmark (Pratapa 2020) 的主要結論是？" data-en="Q3. The main conclusion of BEELINE (Pratapa 2020) is:">Q3. BEELINE benchmark (Pratapa 2020) 的主要結論是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Deep learning 方法主導 GRN inference" data-en="Deep learning dominates GRN inference">Deep learning 方法主導 GRN inference</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="所有方法都遠未令人滿意，RF-based (GENIE3/GRNBoost2) 反而最穩健" data-en="All methods are far from satisfactory; RF-based (GENIE3/GRNBoost2) are surprisingly robust">所有方法都遠未令人滿意，RF-based (GENIE3/GRNBoost2) 反而最穩健</span></div>
+<div class="quiz-opt"><span data-zh="GRN inference 已是解決的問題" data-en="GRN inference is a solved problem">GRN inference 已是解決的問題</span></div>
+<div class="quiz-opt"><span data-zh="只有用 RNA velocity 才能推論" data-en="Only RNA velocity works">只有用 RNA velocity 才能推論</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ BEELINE 比較 12 個方法後得到的「壞消息」——這也是為什麼 simulation-based benchmark 至今仍是進步的核心驅動力。</span><span data-lang="en">✓ The "bad news" from BEELINE's 12-method comparison — and why simulation-based benchmarks remain the driver of progress.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="gillespie.html"><span class="nav-dir">← Chapter 7</span><span class="nav-title" data-zh="Gillespie SSA" data-en="Gillespie">Gillespie SSA</span></a>
+<a href="scrna-simulation.html"><span class="nav-dir">Chapter 9 →</span><span class="nav-title" data-zh="scRNA-seq 模擬" data-en="scRNA Simulation">scRNA-seq 模擬</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+// 3-gene Boolean network attractor demo
+function update(s){
+  const [A,B,C]=s;
+  return [A & ~B & 1, B & ~A & 1, A | B];
+}
+function simState(s0){
+  let s=s0.slice();
+  const path=[s.slice()];
+  for(let i=0;i<10;i++){
+    s=update(s);
+    path.push(s.slice());
+  }
+  return {final:s, path};
+}
+function renderBasins(){
+  const table=document.createElement('table');
+  table.className='comp-table';
+  table.innerHTML='<thead><tr><th>Initial (A,B,C)</th><th>Trajectory</th><th>Attractor</th></tr></thead>';
+  const tb=document.createElement('tbody');
+  const attractors=new Map();
+  for(let i=0;i<8;i++){
+    const s0=[(i>>2)&1, (i>>1)&1, i&1];
+    const {final, path}=simState(s0);
+    const key=final.join('');
+    if(!attractors.has(key)) attractors.set(key, []);
+    attractors.get(key).push(s0.join(''));
+    const tr=document.createElement('tr');
+    const traj=path.slice(0,6).map(p=>'('+p.join(',')+')').join(' → ')+(path.length>6?' ...':'');
+    tr.innerHTML=`<td><strong>(${s0.join(',')})</strong></td><td style="font-family:var(--font-mono);font-size:.82rem;">${traj}</td><td><span class="pill">(${final.join(',')})</span></td>`;
+    tb.appendChild(tr);
+  }
+  table.appendChild(tb);
+  const div=document.getElementById('basinTable');
+  div.innerHTML='';
+  div.appendChild(table);
+  document.getElementById('statAtt').textContent=`attractors found: ${attractors.size} → ${[...attractors.keys()].map(k=>'('+k.split('').join(',')+')').join('  |  ')}`;
+}
+renderBasins();
+</script>
+</body></html>

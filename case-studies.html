@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 13: Case Studies · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html" class="active">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 13 / 13</div>
+<h1 data-zh="案例研究：從模擬到結論" data-en="Case Studies: From Simulation to Conclusion">案例研究：從模擬到結論</h1>
+<p class="subtitle" data-lang="zh">三個端對端案例，串起前面 12 章學到的工具與思維。</p>
+<p class="subtitle" data-lang="en">Three end-to-end cases tying together the tools and ideas from the previous 12 chapters.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="案例 1" data-en="CASE 1">案例 1</div>
+<h2 data-zh="一、用 Splatter 比較三個 DE 方法" data-en="I. Benchmarking Three DE Methods with Splatter">一、用 Splatter 比較三個 DE 方法</h2>
+<div data-lang="zh">
+<p><strong>問題</strong>：在我的 cohort 中（10 patients × 2 conditions），用 muscat pseudobulk + DESeq2、Wilcoxon-per-cell、與 MAST，誰最可靠？</p>
+<p><strong>實驗設計</strong>：</p>
+<ol>
+<li>用 <code>splatEstimate</code> 從你真實的 pilot data 估參數</li>
+<li>用 <code>splatSimulate(method="groups")</code> 模擬 1000 cells × 5000 genes、2 conditions、10% DE genes</li>
+<li>對 30 個 seed 重複模擬 → 30 套合成資料</li>
+<li>對每套資料跑 3 個 DE 方法 → 計算 TP/FP/FDR/Power</li>
+<li>用 muscat 的 mixed-model 結構也加 batch / subject effect</li>
+</ol>
+</div>
+<div data-lang="en">
+<p><strong>Question</strong>: For my cohort (10 patients × 2 conditions), which is most reliable — muscat pseudobulk + DESeq2, per-cell Wilcoxon, or MAST?</p>
+<p><strong>Design</strong>:</p>
+<ol>
+<li>Use <code>splatEstimate</code> to fit params from your real pilot data</li>
+<li>Use <code>splatSimulate(method="groups")</code> to simulate 1000 cells × 5000 genes, 2 conditions, 10% DE genes</li>
+<li>Repeat over 30 seeds → 30 synthetic sets</li>
+<li>Run each of 3 DE methods on each set → compute TP/FP/FDR/Power</li>
+<li>Add batch/subject effects via muscat's mixed-model structure</li>
+</ol>
+</div>
+<div class="card-grid cols-3">
+<div class="card"><h4>📊 <span data-zh="預期結果" data-en="Expected result">預期結果</span></h4>
+<div data-lang="zh"><p>pseudobulk + DESeq2 的 type I error 接近 0.05（正確控制），Wilcoxon-per-cell 的 type I 通常嚴重膨脹（≫ 0.1）。Squair 2021 已展示此結論。</p></div>
+<div data-lang="en"><p>pseudobulk + DESeq2 has Type I ≈ 0.05 (correctly controlled); per-cell Wilcoxon usually inflates badly (≫ 0.1). Shown clearly in Squair 2021.</p></div>
+</div>
+<div class="card"><h4>📈 <span data-zh="關鍵繪圖" data-en="Key plots">關鍵繪圖</span></h4>
+<div data-lang="zh"><p>(a) volcano plot 與真實 DE 標記｜(b) FDR vs nominal α calibration curve｜(c) PR curve｜(d) power vs effect size</p></div>
+<div data-lang="en"><p>(a) volcano with true-DE coloring｜(b) FDR vs nominal α calibration｜(c) PR curve｜(d) power vs effect size</p></div>
+</div>
+<div class="card"><h4>🎯 <span data-zh="科學決策" data-en="Decision">科學決策</span></h4>
+<div data-lang="zh"><p>選 pseudobulk + DESeq2 作主要分析，Wilcoxon 僅作 sanity check。同時在真實資料上對 housekeeping 基因做 negative control。</p></div>
+<div data-lang="en"><p>Use pseudobulk + DESeq2 as primary; Wilcoxon only as a sanity check. Add a real-data negative control on housekeeping genes.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="案例 2" data-en="CASE 2">案例 2</div>
+<h2 data-zh="二、用 dyngen 評估 pseudotime 演算法" data-en="II. Benchmarking Pseudotime with dyngen">二、用 dyngen 評估 pseudotime 演算法</h2>
+<div data-lang="zh">
+<p><strong>問題</strong>：我的資料是一條 bifurcating 軌跡（造血幹細胞分化為紅血球 / 髓系）。要用 Monocle3、Slingshot 還是 PAGA？</p>
+<p><strong>實驗設計</strong>：</p>
+<ol>
+<li>用 dyngen 的 <code>backbone_bifurcating</code> 模板，生成 5 個獨立資料集（不同 seed）</li>
+<li>每個資料集都有 ground-truth pseudotime + branch assignment</li>
+<li>跑 3 個演算法，用 dynbenchmark 指標：HIM (topology)、Branch-F1、PT correlation</li>
+<li>在「dropout 強度」、「BCV」、「cell 數」做敏感度分析</li>
+</ol>
+<p><strong>關鍵指標</strong>：PT correlation 要算 <em>per branch</em>——把整條軌跡一起算會掩蓋 branch 點附近的失誤。</p>
+</div>
+<div data-lang="en">
+<p><strong>Question</strong>: My data is a bifurcating trajectory (HSC → erythroid / myeloid). Should I use Monocle3, Slingshot, or PAGA?</p>
+<p><strong>Design</strong>:</p>
+<ol>
+<li>Use dyngen's <code>backbone_bifurcating</code> to generate 5 independent datasets (different seeds)</li>
+<li>Each carries ground-truth pseudotime + branch assignment</li>
+<li>Run all three methods, using dynbenchmark metrics: HIM (topology), Branch-F1, PT correlation</li>
+<li>Sensitivity sweep over dropout strength, BCV, and cell count</li>
+</ol>
+<p><strong>Key metric</strong>: PT correlation must be computed <em>per branch</em> — pooled trajectory correlations hide errors near the branch point.</p>
+</div>
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>注意</strong>：dyngen 也內建了與真實資料的比較工具 (<code>dynplot::compare_dimred</code>)。確保「合成 vs 真實」的 dimred 看起來相似——若差太遠，benchmark 結論不可外推。</span>
+<span data-lang="en"><strong>Caution</strong>: dyngen ships with real-vs-synthetic comparison tools (<code>dynplot::compare_dimred</code>). Verify the dimred shapes are similar — if not, benchmark conclusions won't transfer.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="案例 3" data-en="CASE 3">案例 3</div>
+<h2 data-zh="三、用 SIR 模型校準到真實流行病學資料" data-en="III. Calibrating an SIR Model to Real Epidemic Data">三、用 SIR 模型校準到真實流行病學資料</h2>
+<div data-lang="zh">
+<p><strong>問題</strong>：給定每日確診人數 c(t)，估計 β（接觸率）、γ（康復率），預測未來 30 天疫情走勢。</p>
+<p><strong>三步驟</strong>：</p>
+</div>
+<div data-lang="en">
+<p><strong>Question</strong>: Given daily case counts c(t), estimate β (contact rate), γ (recovery rate), and forecast the next 30 days.</p>
+<p><strong>Three steps</strong>:</p>
+</div>
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4 data-zh="模型 + likelihood" data-en="Model + likelihood">模型 + likelihood</h4>
+<div data-lang="zh"><p>SIR ODE 預測 I(t)；觀測值 c(t) ~ Poisson(ρ · I(t))，其中 ρ 是偵測率。joint likelihood 包含 β、γ、ρ 與初始 I₀。</p></div>
+<div data-lang="en"><p>SIR ODE predicts I(t); observations c(t) ~ Poisson(ρ · I(t)) with detection rate ρ. Joint likelihood involves β, γ, ρ, and initial I₀.</p></div>
+</div>
+<div class="workflow-step" data-step="2"><h4 data-zh="MCMC 後驗" data-en="MCMC posterior">MCMC 後驗</h4>
+<div data-lang="zh"><p>用 Stan 或 PyMC 跑 NUTS（<a href="monte-carlo.html">Ch 3</a>），每次迭代先解 ODE，再算 likelihood。收斂後得到 β, γ, R₀ 的後驗。</p></div>
+<div data-lang="en"><p>Run NUTS in Stan or PyMC (<a href="monte-carlo.html">Ch 3</a>): each iteration solves the ODE, then computes likelihood. Convergence yields posteriors over β, γ, R₀.</p></div>
+</div>
+<div class="workflow-step" data-step="3"><h4 data-zh="預測與不確定性" data-en="Forecast + uncertainty">預測與不確定性</h4>
+<div data-lang="zh"><p>從後驗抽 1000 個 (β, γ) 樣本，每個跑一次 ODE，得到 1000 條未來軌跡 → 取分位數作 80%/95% CI。這是模擬式不確定性量化。</p></div>
+<div data-lang="en"><p>Draw 1000 (β, γ) samples from the posterior; run ODE for each → 1000 forward trajectories → take quantiles for 80%/95% CI. This is simulation-based UQ.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="四、SIR 後驗預測互動模擬" data-en="IV. SIR Posterior Predictive Interactive">四、SIR 後驗預測互動模擬</h2>
+<div data-lang="zh"><p>下方模擬 60 天的「真實」疫情曲線，並讓你用「後驗中位數 + 不確定性 ±15%」做預測——觀察 R₀ 不確定性如何放大為長期預測的不確定性。</p></div>
+<div data-lang="en"><p>Below: 60 days of "real" outbreak; you set "posterior median" and ± uncertainty — watch how R₀ uncertainty amplifies into long-term forecast uncertainty.</p></div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span>true β</span> <span id="valTrueB">0.40</span></label><input type="range" id="sTrueB" min="20" max="80" value="40" step="2"></div>
+<div class="slider-group"><label><span data-zh="估計 β (posterior median)" data-en="Estimated β (post. median)">估計 β</span> <span id="valEstB">0.40</span></label><input type="range" id="sEstB" min="20" max="80" value="40" step="2"></div>
+<div class="slider-group"><label><span data-zh="估計不確定性 ±" data-en="Estimation uncertainty ±">不確定性</span> <span id="valU">15%</span></label><input type="range" id="sU" min="2" max="40" value="15" step="1"></div>
+<div class="sim-stats">
+<span class="sim-stat" id="statTrueR0">true R₀ = —</span>
+<span class="sim-stat pass" id="statEstR0">est R₀ = —</span>
+<span class="sim-stat warn" id="statBand">forecast 95% width @ day 100 = —</span>
+</div>
+<div class="chart-container"><canvas id="chCase3"></canvas></div>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;">
+<span data-lang="zh">紅實線=真實感染數 I(t)｜紫實線=後驗預測中位數｜紫帶=95% CI</span>
+<span data-lang="en">Red solid = true infections I(t) ｜ Purple solid = posterior predictive median ｜ Purple band = 95% CI</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="共同教訓" data-en="COMMON LESSONS">共同教訓</div>
+<h2 data-zh="五、三個案例的共同教訓" data-en="V. Three Lessons Across All Cases">五、三個案例的共同教訓</h2>
+<div class="card-grid cols-3">
+<div class="card"><div class="card-icon">🎯</div><h4 data-zh="① 模擬是科學的尺" data-en="① Simulation is a yardstick">① 模擬是科學的尺</h4>
+<div data-lang="zh"><p>沒有 ground truth 的領域，只有模擬能告訴你「方法的真實表現」。</p></div>
+<div data-lang="en"><p>Where ground truth is absent, only simulation reveals a method's true performance.</p></div>
+</div>
+<div class="card"><div class="card-icon">🔁</div><h4 data-zh="② 跨模擬器驗證" data-en="② Cross-simulator validation">② 跨模擬器驗證</h4>
+<div data-lang="zh"><p>SimBench 教訓——一個模擬器的結論不能外推。同時用 Splatter + scDesign2 + 真實資料。</p></div>
+<div data-lang="en"><p>SimBench's lesson — single-simulator conclusions don't transfer. Combine Splatter + scDesign2 + real data.</p></div>
+</div>
+<div class="card"><div class="card-icon">📐</div><h4 data-zh="③ 不確定性必被傳遞" data-en="③ Uncertainty propagates">③ 不確定性必被傳遞</h4>
+<div data-lang="zh"><p>參數估計的不確定性 → 預測的不確定性。從不報「點估計」，永遠報區間或後驗。</p></div>
+<div data-lang="en"><p>Parameter uncertainty propagates into prediction uncertainty. Never report point estimates alone — always intervals or posteriors.</p></div>
+</div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="benchmark.html"><span class="nav-dir">← Chapter 12</span><span class="nav-title" data-zh="Benchmark" data-en="Benchmark">Benchmark</span></a>
+<a href="references/index.html"><span class="nav-dir">References →</span><span class="nav-title" data-zh="參考資料總覽" data-en="References">參考資料</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+function rk4(f, y0, t0, t1, dt){
+  const ts=[t0], ys=[y0.slice()];
+  let t=t0, y=y0.slice();
+  while(t<t1){
+    const h=Math.min(dt, t1-t);
+    const k1=f(t, y);
+    const k2=f(t+h/2, y.map((v,i)=>v+h*k1[i]/2));
+    const k3=f(t+h/2, y.map((v,i)=>v+h*k2[i]/2));
+    const k4=f(t+h, y.map((v,i)=>v+h*k3[i]));
+    y=y.map((v,i)=>v + h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6);
+    t+=h;
+    ts.push(t); ys.push(y.slice());
+  }
+  return {ts, ys};
+}
+function runSIR(beta, gamma, N, I0, tEnd){
+  const f=(t,y)=>{const [S,I,R]=y; return [-beta*S*I/N, beta*S*I/N - gamma*I, gamma*I];};
+  const {ts, ys}=rk4(f, [N-I0, I0, 0], 0, tEnd, 0.5);
+  return {ts, I:ys.map(y=>y[1])};
+}
+function normal(mu,sd){const u1=Math.random()||1e-12,u2=Math.random();return mu+sd*Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);}
+function renderCase3(){
+  const tb=+document.getElementById('sTrueB').value/100;
+  const eb=+document.getElementById('sEstB').value/100;
+  const u=+document.getElementById('sU').value/100;
+  document.getElementById('valTrueB').textContent=tb.toFixed(2);
+  document.getElementById('valEstB').textContent=eb.toFixed(2);
+  document.getElementById('valU').textContent=(u*100).toFixed(0)+'%';
+  const N=10000, I0=10, gamma=0.1;
+  const tEnd=160;
+  const truth=runSIR(tb, gamma, N, I0, tEnd);
+  // posterior draws
+  const M=80;
+  const draws=[];
+  for(let i=0;i<M;i++){
+    const b=eb*(1+u*normal(0,1));
+    const g=gamma*(1+u*normal(0,1));
+    draws.push(runSIR(Math.max(0.01,b), Math.max(0.01,g), N, I0, tEnd).I);
+  }
+  // For each time, sort draws → median, 2.5%, 97.5%
+  const nT=truth.I.length;
+  const med=[], lo=[], hi=[];
+  for(let t=0;t<nT;t++){
+    const vals=draws.map(d=>d[t]).sort((a,b)=>a-b);
+    med.push(vals[Math.floor(M*0.5)]);
+    lo.push(vals[Math.floor(M*0.025)]);
+    hi.push(vals[Math.floor(M*0.975)]);
+  }
+  document.getElementById('statTrueR0').textContent=`true R₀ = ${(tb/gamma).toFixed(2)}`;
+  document.getElementById('statEstR0').textContent=`est R₀ = ${(eb/gamma).toFixed(2)} ± ${(u*100).toFixed(0)}%`;
+  const idx100=Math.min(nT-1, Math.floor(100*2));
+  document.getElementById('statBand').textContent=`forecast 95% width @ day ~100 = ${(hi[idx100]-lo[idx100]).toFixed(0)}`;
+  // Labels: sample every 4
+  const STRIDE=4;
+  const tsP=truth.ts.filter((_,i)=>i%STRIDE===0).map(t=>t.toFixed(0));
+  function fil(a){return a.filter((_,i)=>i%STRIDE===0);}
+  const ctx=document.getElementById('chCase3').getContext('2d');
+  if(window._chC3) window._chC3.destroy();
+  window._chC3=new Chart(ctx,{type:'line',data:{labels:tsP,datasets:[
+    {label:'true I(t)',data:fil(truth.I),borderColor:'#c0392b',borderWidth:3,fill:false,pointRadius:0,tension:.2},
+    {label:'posterior median',data:fil(med),borderColor:'#4f3b8b',borderWidth:2.5,fill:false,pointRadius:0,tension:.2},
+    {label:'95% CI upper',data:fil(hi),borderColor:'rgba(79,59,139,.3)',borderWidth:1,fill:'+1',backgroundColor:'rgba(79,59,139,.15)',pointRadius:0,tension:.2},
+    {label:'95% CI lower',data:fil(lo),borderColor:'rgba(79,59,139,.3)',borderWidth:1,fill:false,pointRadius:0,tension:.2}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{position:'bottom',labels:{filter:item=>!item.text.includes('CI upper')&&!item.text.includes('CI lower')}}},
+    scales:{x:{title:{display:true,text:'day'},ticks:{maxTicksLimit:8}},y:{title:{display:true,text:'infected I(t)'},beginAtZero:true}}
+  }});
+}
+['sTrueB','sEstB','sU'].forEach(id=>document.getElementById(id).addEventListener('input',renderCase3));
+renderCase3();
+</script>
+</body></html>

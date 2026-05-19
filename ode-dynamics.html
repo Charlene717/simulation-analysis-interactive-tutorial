@@ -1,0 +1,281 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 6: ODE Dynamics · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html" class="active">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 6 / 13</div>
+<h1 data-zh="ODE 動力學模型" data-en="ODE Dynamics in Systems Biology">ODE 動力學模型</h1>
+<p class="subtitle" data-lang="zh">用常微分方程描述生化反應、訊號傳遞、流行病與生態系——確定性連續系統的語言。</p>
+<p class="subtitle" data-lang="en">Describing biochemistry, signaling, epidemics and ecology with ODEs — the language of deterministic continuous systems.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="基礎" data-en="FOUNDATION">基礎</div>
+<h2 data-zh="一、從反應到方程：質量作用定律" data-en="I. From Reactions to Equations: Mass-Action">一、從反應到方程：質量作用定律</h2>
+<div data-lang="zh">
+<p>對於基礎反應 <code>A + B → C</code>（速率常數 k），質量作用定律說：</p></div>
+<div data-lang="en">
+<p>For an elementary reaction <code>A + B → C</code> (rate constant k), the law of mass action states:</p></div>
+<div class="eq">d[C]/dt = k · [A] · [B]<br>d[A]/dt = -k · [A] · [B]<br>d[B]/dt = -k · [A] · [B]</div>
+<div data-lang="zh"><p>多個反應疊加形成一個 ODE 系統。<strong>適用前提</strong>：分子數夠多（>10²），可以視為連續濃度；混合良好；溫度恆定。</p></div>
+<div data-lang="en"><p>Multiple reactions stack into an ODE system. <strong>Assumptions</strong>: enough molecules (>10²) to treat as continuous; well-mixed; isothermal.</p></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="核心 motifs" data-en="CORE MOTIFS">核心 motifs</div>
+<h2 data-zh="二、生化動力學的三大基石" data-en="II. Three Foundations of Biochemical Kinetics">二、生化動力學的三大基石</h2>
+<div class="card-grid cols-3">
+<div class="card"><h4>🧪 <span data-zh="Michaelis-Menten 酶動力學" data-en="Michaelis-Menten">Michaelis-Menten</span></h4>
+<div class="eq" style="font-size:.88rem;margin:8px 0;">v = V_max · S / (K_m + S)</div>
+<div data-lang="zh"><p>當 S ≪ K_m 線性；S ≫ K_m 飽和於 V_max。<strong>K_m</strong> = 半飽和濃度，是酶活性的指紋。</p></div>
+<div data-lang="en"><p>Linear when S ≪ K_m; saturates at V_max when S ≫ K_m. <strong>K_m</strong> is the half-saturation concentration, the enzyme's signature.</p></div>
+</div>
+<div class="card"><h4>🪝 <span data-zh="Hill 函數" data-en="Hill function">Hill 函數</span></h4>
+<div class="eq" style="font-size:.88rem;margin:8px 0;">f(X) = X^n / (K^n + X^n)</div>
+<div data-lang="zh"><p>n &gt; 1 產生「開關」式響應。轉錄因子的合作結合、訊號路徑放大都用 Hill 描述。</p></div>
+<div data-lang="en"><p>n &gt; 1 yields switch-like response. Used for cooperative TF binding, signaling amplification.</p></div>
+</div>
+<div class="card"><h4>🔁 <span data-zh="正/負回饋環路" data-en="Pos/neg feedback">正/負回饋環路</span></h4>
+<div data-lang="zh"><p>正回饋 → 雙穩定態 (bistability)；負回饋 → 振盪 (oscillation) 與適應 (adaptation)。NF-κB、p53-Mdm2、晝夜節律皆然。</p></div>
+<div data-lang="en"><p>Positive feedback → bistability; negative feedback → oscillation and adaptation. NF-κB, p53-Mdm2, circadian rhythm.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="三、SIR 流行病模型" data-en="III. SIR Epidemic Model">三、SIR 流行病模型</h2>
+<div data-lang="zh"><p>Kermack-McKendrick 1927 提出。族群分三池：易感 S、感染 I、康復 R。</p></div>
+<div data-lang="en"><p>Kermack-McKendrick 1927. Population split into three compartments: Susceptible S, Infected I, Recovered R.</p></div>
+<div class="eq">dS/dt = -β·S·I/N<br>dI/dt = β·S·I/N - γ·I<br>dR/dt = γ·I<br><br>R₀ = β / γ   (basic reproduction number)</div>
+<div data-lang="zh"><p>R₀ &gt; 1 → 疫情起飛；R₀ &lt; 1 → 平息。R₀ = β/γ 是「平均每位感染者在被移除前傳染給多少人」。</p></div>
+<div data-lang="en"><p>R₀ &gt; 1 → outbreak; R₀ &lt; 1 → fades out. R₀ = β/γ is "average secondary infections per case before removal".</p></div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span>β (contact rate)</span> <span id="valBeta">0.30</span></label><input type="range" id="sBeta" min="5" max="100" value="30" step="1"></div>
+<div class="slider-group"><label><span>γ (recovery rate)</span> <span id="valGamma">0.10</span></label><input type="range" id="sGamma" min="2" max="50" value="10" step="1"></div>
+<div class="slider-group"><label><span data-zh="初始感染 I₀" data-en="Initial infected I₀">初始感染 I₀</span> <span id="valI0">1</span></label><input type="range" id="sI0" min="1" max="100" value="1" step="1"></div>
+<div class="sim-stats">
+<span class="sim-stat" id="statR0">R₀ = —</span>
+<span class="sim-stat pass" id="statPeakI">peak I = —</span>
+<span class="sim-stat warn" id="statFinalR">final R = —</span>
+</div>
+<div class="chart-container"><canvas id="chSIR"></canvas></div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="範例模型" data-en="EXAMPLES">範例模型</div>
+<h2 data-zh="四、四個經典 ODE 模型" data-en="IV. Four Classic ODE Models">四、四個經典 ODE 模型</h2>
+<table class="comp-table"><thead><tr><th data-zh="模型" data-en="Model">模型</th><th data-zh="用途" data-en="Use">用途</th><th data-zh="關鍵行為" data-en="Behavior">關鍵行為</th></tr></thead><tbody>
+<tr><td><strong>Lotka-Volterra</strong></td><td data-zh="捕食者-獵物族群" data-en="Predator-prey populations">捕食者-獵物族群</td><td data-zh="持續振盪 (中性穩定)" data-en="Sustained oscillation (neutral)">持續振盪 (中性穩定)</td></tr>
+<tr><td><strong>Goodwin oscillator</strong></td><td data-zh="負回饋振盪器，晝夜節律" data-en="Negative-feedback oscillator, circadian">負回饋振盪器，晝夜節律</td><td data-zh="極限環 (limit cycle)" data-en="Limit cycle">極限環</td></tr>
+<tr><td><strong>FitzHugh-Nagumo</strong></td><td data-zh="神經元動作電位" data-en="Neuronal action potential">神經元動作電位</td><td data-zh="可激發系統" data-en="Excitable system">可激發系統</td></tr>
+<tr><td><strong>SEIR / agent-based</strong></td><td data-zh="加入潛伏期的流行病模型" data-en="Epidemic with latent period">加入潛伏期的流行病</td><td data-zh="多波/延遲峰值" data-en="Multiple waves, delayed peak">多波/延遲峰值</td></tr>
+</tbody></table>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="數值方法" data-en="NUMERICAL METHODS">數值方法</div>
+<h2 data-zh="五、ODE 求解：選對方法很重要" data-en="V. Solving ODEs: Method Matters">五、ODE 求解：選對方法很重要</h2>
+<div class="card-grid cols-2">
+<div class="card"><h4>🦶 Forward Euler</h4>
+<div class="eq" style="font-size:.85rem;margin:4px 0;">y_{t+h} = y_t + h·f(t, y_t)</div>
+<div data-lang="zh"><p>最簡單。穩定性差，小 h 才準。教學用，<strong>研究別用</strong>。</p></div>
+<div data-lang="en"><p>Simplest. Poor stability, needs tiny h. For teaching; <strong>not for research</strong>.</p></div>
+</div>
+<div class="card"><h4>🦘 Runge-Kutta 4 (RK4)</h4>
+<div data-lang="zh"><p>四階精度，計算成本適中。R 的 <code>deSolve::ode</code> 預設、Python <code>scipy.integrate.solve_ivp</code> 的 RK45。</p></div>
+<div data-lang="en"><p>Fourth-order accurate. The default in R's <code>deSolve::ode</code> and behind SciPy's <code>solve_ivp</code> with RK45.</p></div>
+</div>
+<div class="card"><h4>🧱 LSODA / BDF</h4>
+<div data-lang="zh"><p>「<strong>剛性系統 (stiff)</strong>」需要它——當系統有快慢兩種時間尺度（如酶反應 + 蛋白降解），顯式法會崩潰。</p></div>
+<div data-lang="en"><p>Required for <strong>stiff systems</strong> with fast/slow time scales (e.g. enzyme + protein turnover). Explicit methods diverge.</p></div>
+</div>
+<div class="card"><h4>🎲 Adaptive step</h4>
+<div data-lang="zh"><p>現代求解器（如 LSODA、Dopri5）會自動估計局部誤差並調整 h——快的階段大步、變化劇烈時小步。</p></div>
+<div data-lang="en"><p>Modern solvers (LSODA, Dopri5) auto-estimate local error and adapt h — large steps in calm regions, small steps in transients.</p></div>
+</div>
+</div>
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>什麼是 stiff？</strong>當系統有比例差距 10⁴ 以上的時間尺度（例：酶催化 ms vs 蛋白降解 hr），顯式 Euler/RK4 必須用極小步長才穩定。若你看到「ODE 解爆炸或震盪」，先換成 LSODA 或 BDF。</p></span>
+<span data-lang="en"><strong>What is stiff?</strong> When time-scales differ by 10⁴+ (e.g., catalysis in ms vs degradation in hours), explicit methods need tiny step sizes to stay stable. If your solution explodes or oscillates, switch to LSODA or BDF.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="六、實作 ODE 模擬" data-en="VI. Implementing an ODE Simulation">六、實作 ODE 模擬</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">R (deSolve)</button>
+<button class="code-tab-btn">Python (SciPy)</button>
+<button class="code-tab-btn">Tellurium</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — SIR with deSolve</span>
+<span class="kw">library</span>(deSolve)
+sir <span class="op">&lt;-</span> <span class="kw">function</span>(t, y, p) {
+  <span class="kw">with</span>(<span class="func">as.list</span>(<span class="func">c</span>(y, p)), {
+    dS <span class="op">&lt;-</span> <span class="op">-</span>beta <span class="op">*</span> S <span class="op">*</span> I <span class="op">/</span> N
+    dI <span class="op">&lt;-</span>  beta <span class="op">*</span> S <span class="op">*</span> I <span class="op">/</span> N <span class="op">-</span> gamma <span class="op">*</span> I
+    dR <span class="op">&lt;-</span>  gamma <span class="op">*</span> I
+    <span class="func">list</span>(<span class="func">c</span>(dS, dI, dR))
+  })
+}
+params <span class="op">&lt;-</span> <span class="func">c</span>(beta <span class="op">=</span> <span class="num">0.3</span>, gamma <span class="op">=</span> <span class="num">0.1</span>, N <span class="op">=</span> <span class="num">1000</span>)
+state  <span class="op">&lt;-</span> <span class="func">c</span>(S <span class="op">=</span> <span class="num">999</span>, I <span class="op">=</span> <span class="num">1</span>, R <span class="op">=</span> <span class="num">0</span>)
+times  <span class="op">&lt;-</span> <span class="func">seq</span>(<span class="num">0</span>, <span class="num">160</span>, by <span class="op">=</span> <span class="num">1</span>)
+out    <span class="op">&lt;-</span> <span class="func">ode</span>(state, times, sir, params, method <span class="op">=</span> <span class="str">"lsoda"</span>)
+<span class="func">matplot</span>(out[, <span class="num">1</span>], out[, <span class="num">2</span><span class="op">:</span><span class="num">4</span>], type <span class="op">=</span> <span class="str">"l"</span>, lty <span class="op">=</span> <span class="num">1</span>,
+        col <span class="op">=</span> <span class="func">c</span>(<span class="str">"steelblue"</span>, <span class="str">"firebrick"</span>, <span class="str">"darkgreen"</span>))
+</pre></div>
+<div class="code-tab-content"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy.integrate <span class="kw">import</span> solve_ivp
+
+<span class="kw">def</span> <span class="func">sir</span>(t, y, beta, gamma, N):
+    S, I, R <span class="op">=</span> y
+    <span class="kw">return</span> [<span class="op">-</span>beta<span class="op">*</span>S<span class="op">*</span>I<span class="op">/</span>N,
+            beta<span class="op">*</span>S<span class="op">*</span>I<span class="op">/</span>N <span class="op">-</span> gamma<span class="op">*</span>I,
+            gamma<span class="op">*</span>I]
+
+sol <span class="op">=</span> solve_ivp(sir, [<span class="num">0</span>, <span class="num">160</span>], [<span class="num">999</span>, <span class="num">1</span>, <span class="num">0</span>],
+                args<span class="op">=</span>(<span class="num">0.3</span>, <span class="num">0.1</span>, <span class="num">1000</span>),
+                method<span class="op">=</span><span class="str">'LSODA'</span>, dense_output<span class="op">=</span><span class="kw">True</span>,
+                t_eval<span class="op">=</span>np.linspace(<span class="num">0</span>, <span class="num">160</span>, <span class="num">200</span>))
+S, I, R <span class="op">=</span> sol.y
+</pre></div>
+<div class="code-tab-content"><pre><span class="comment"># Tellurium — Antimony DSL for systems biology</span>
+<span class="kw">import</span> tellurium <span class="kw">as</span> te
+m <span class="op">=</span> te.loada(<span class="str">"""
+model sir
+  -&gt; S; 0
+  S -&gt; I; beta * S * I / N
+  I -&gt; R; gamma * I
+  beta = 0.3; gamma = 0.1; N = 1000
+  S = 999; I = 1; R = 0
+end
+"""</span>)
+res <span class="op">=</span> m.simulate(<span class="num">0</span>, <span class="num">160</span>, <span class="num">200</span>)
+m.plot()
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+<div class="quiz-q">
+<p data-zh="Q1. SIR 模型中 R₀ = β/γ 代表什麼？" data-en="Q1. In SIR, R₀ = β/γ represents:">Q1. SIR 模型中 R₀ = β/γ 代表什麼？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="疫情總死亡人數" data-en="Total deaths">疫情總死亡人數</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="每個感染者在被移除前平均傳染的人數" data-en="Average secondary infections per case before removal">每個感染者在被移除前平均傳染的人數</span></div>
+<div class="quiz-opt"><span data-zh="康復速率" data-en="Recovery rate">康復速率</span></div>
+<div class="quiz-opt"><span data-zh="疫苗覆蓋率" data-en="Vaccine coverage">疫苗覆蓋率</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ R₀ &gt; 1 → 疫情指數成長；R₀ &lt; 1 → 平息。這是流行病學的核心參數。</span><span data-lang="en">✓ R₀ &gt; 1 → exponential growth; R₀ &lt; 1 → outbreak fades. The core epidemiological parameter.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. 你的 ODE 包含「ms 量級的酶反應」與「hour 量級的轉錄」，最適合的求解器是？" data-en="Q2. Your ODE has both ms-scale enzymatic reactions and hour-scale transcription. The best solver is:">Q2. 你的 ODE 包含「ms 量級的酶反應」與「hour 量級的轉錄」，最適合的求解器是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Forward Euler" data-en="Forward Euler">Forward Euler</span></div>
+<div class="quiz-opt"><span data-zh="顯式 RK4" data-en="Explicit RK4">顯式 RK4</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="LSODA / BDF (隱式)" data-en="LSODA / BDF (implicit)">LSODA / BDF (隱式)</span></div>
+<div class="quiz-opt"><span data-zh="Gillespie SSA" data-en="Gillespie SSA">Gillespie SSA</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 這是 stiff 系統（時間尺度比 10⁶+）。顯式法需極小 h；隱式 BDF 或 LSODA 自動切換才能高效求解。</span><span data-lang="en">✓ This is a stiff system (10⁶+ time-scale ratio). Explicit methods need tiny h; implicit BDF or LSODA's automatic switching is required.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. Hill 函數 X^n/(K^n+X^n) 中 n 增大會發生什麼？" data-en="Q3. Increasing n in Hill function X^n/(K^n+X^n) does what?">Q3. Hill 函數 X^n/(K^n+X^n) 中 n 增大會發生什麼？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="響應變線性" data-en="Response becomes linear">響應變線性</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="響應變得越來越像開關" data-en="Response becomes more switch-like">響應變得越來越像開關</span></div>
+<div class="quiz-opt"><span data-zh="K 值改變" data-en="K changes">K 值改變</span></div>
+<div class="quiz-opt"><span data-zh="無變化" data-en="No change">無變化</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ n &gt; 1 表示「合作結合」，曲線變陡，n→∞ 時變成 step function。轉錄因子的合作結合常用 n=2~4 描述。</span><span data-lang="en">✓ n &gt; 1 = "cooperative binding"; curve steepens, approaching a step function as n→∞. TF cooperative binding typically n=2~4.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="power-analysis.html"><span class="nav-dir">← Chapter 5</span><span class="nav-title" data-zh="檢定力" data-en="Power Analysis">檢定力</span></a>
+<a href="gillespie.html"><span class="nav-dir">Chapter 7 →</span><span class="nav-title" data-zh="Gillespie SSA" data-en="Gillespie SSA">Gillespie SSA</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+// SIR simulator
+const ctxS=document.getElementById('chSIR').getContext('2d');
+let chS=null;
+function rk4(f, y0, t0, t1, dt){
+  const ts=[t0], ys=[y0.slice()];
+  let t=t0, y=y0.slice();
+  while(t<t1){
+    const h=Math.min(dt, t1-t);
+    const k1=f(t, y);
+    const k2=f(t+h/2, y.map((v,i)=>v+h*k1[i]/2));
+    const k3=f(t+h/2, y.map((v,i)=>v+h*k2[i]/2));
+    const k4=f(t+h, y.map((v,i)=>v+h*k3[i]));
+    y=y.map((v,i)=>v + h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6);
+    t+=h;
+    ts.push(t); ys.push(y.slice());
+  }
+  return {ts, ys};
+}
+function renderSIR(){
+  const beta=+document.getElementById('sBeta').value/100;
+  const gamma=+document.getElementById('sGamma').value/100;
+  const I0=+document.getElementById('sI0').value;
+  document.getElementById('valBeta').textContent=beta.toFixed(2);
+  document.getElementById('valGamma').textContent=gamma.toFixed(2);
+  document.getElementById('valI0').textContent=I0;
+  const N=1000;
+  const f=(t,y)=>{
+    const [S,I,R]=y;
+    return [-beta*S*I/N, beta*S*I/N - gamma*I, gamma*I];
+  };
+  const {ts, ys}=rk4(f, [N-I0, I0, 0], 0, 160, 0.5);
+  const S=ys.map(y=>y[0]), I=ys.map(y=>y[1]), R=ys.map(y=>y[2]);
+  const peakI=Math.max(...I);
+  const finalR=R[R.length-1];
+  document.getElementById('statR0').textContent=`R₀ = ${(beta/gamma).toFixed(2)}`;
+  document.getElementById('statPeakI').textContent=`peak I = ${peakI.toFixed(0)}`;
+  document.getElementById('statFinalR').textContent=`final R = ${finalR.toFixed(0)}`;
+  if(chS) chS.destroy();
+  chS=new Chart(ctxS,{type:'line',data:{labels:ts.map(t=>t.toFixed(0)),datasets:[
+    {label:'S',data:S,borderColor:'#4f3b8b',borderWidth:2.5,fill:false,pointRadius:0,tension:.2},
+    {label:'I',data:I,borderColor:'#c0392b',borderWidth:2.5,fill:false,pointRadius:0,tension:.2},
+    {label:'R',data:R,borderColor:'#1f7a4d',borderWidth:2.5,fill:false,pointRadius:0,tension:.2}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{x:{title:{display:true,text:'time (days)'},ticks:{maxTicksLimit:8}},y:{title:{display:true,text:'count'},beginAtZero:true,suggestedMax:N}}
+  }});
+}
+['sBeta','sGamma','sI0'].forEach(id=>document.getElementById(id).addEventListener('input',renderSIR));
+renderSIR();
+</script>
+</body></html>

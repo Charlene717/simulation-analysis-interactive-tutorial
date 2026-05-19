@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 11: Spatial &amp; Multi-Omics Simulation · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html" class="active">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 11 / 13</div>
+<h1 data-zh="空間 / 多體學模擬" data-en="Spatial &amp; Multi-Omics Simulation">空間 / 多體學模擬</h1>
+<p class="subtitle" data-lang="zh">SRTsim、scMultiSim、spaSim——當資料多了「位置」與「模態」這兩個維度。</p>
+<p class="subtitle" data-lang="en">SRTsim, scMultiSim, spaSim — when data gains "location" and "modality" as new dimensions.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="場景" data-en="LANDSCAPE">場景</div>
+<h2 data-zh="一、空間 / 多體學為什麼難模擬？" data-en="I. Why Are Spatial / Multi-Omics Harder to Simulate?">一、空間 / 多體學為什麼難模擬？</h2>
+<div data-lang="zh">
+<p>scRNA-seq 模擬器把 cell × gene 矩陣的「行（細胞）」當作可交換 (exchangeable)。但空間資料的 cell <strong>有坐標</strong>，鄰近 cell 的表現應該相關——「空間自相關 (spatial autocorrelation)」是核心結構。多體學 (RNA + ATAC + Protein) 同樣需要保留<strong>跨模態相關</strong>。</p>
+<p>核心挑戰：</p>
+<ul>
+<li><strong>空間結構</strong>：layer / niche / 邊界 —— 空間 domain 形狀千變萬化</li>
+<li><strong>多模態一致性</strong>：同一 cell 的 RNA + ATAC + Protein 必須在生物學上一致</li>
+<li><strong>細胞-細胞通訊</strong>：ligand-receptor 對的空間相鄰要求</li>
+<li><strong>解析度差異</strong>：Visium ~55μm（多 cell）vs MERFISH 單分子</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>scRNA-seq simulators treat the rows of cell × gene matrix as exchangeable. But spatial data have <strong>coordinates</strong> — nearby cells should correlate ("spatial autocorrelation" is the central structure). Multi-omics (RNA + ATAC + Protein) needs <strong>cross-modal coherence</strong>.</p>
+<p>Core challenges:</p>
+<ul>
+<li><strong>Spatial structure</strong>: layers / niches / boundaries — domain shapes are arbitrary</li>
+<li><strong>Multi-modal coherence</strong>: RNA + ATAC + Protein from the same cell must be biologically consistent</li>
+<li><strong>Cell-cell communication</strong>: ligand-receptor pairs require spatial adjacency</li>
+<li><strong>Resolution diversity</strong>: Visium ~55 μm (multi-cell) vs MERFISH single-molecule</li>
+</ul>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="工具" data-en="TOOLS">工具</div>
+<h2 data-zh="二、四個關鍵工具" data-en="II. Four Key Tools">二、四個關鍵工具</h2>
+<table class="comp-table"><thead><tr><th data-zh="工具" data-en="Tool">工具</th><th data-zh="特色" data-en="Feature">特色</th><th data-zh="生成什麼" data-en="Output">生成什麼</th></tr></thead><tbody>
+<tr><td><strong>SRTsim</strong><br>(Zhu 2023)</td><td data-zh="從真實 SRT 資料學參數，保留 spatial autocorrelation 與 domain 結構" data-en="Learns params from real SRT data; preserves autocorrelation and domains">保留真實空間結構</td><td>cell × gene + coordinates</td></tr>
+<tr><td><strong>scMultiSim</strong><br>(Li 2025)</td><td data-zh="GRN + 細胞通訊驅動，同時生成 RNA + ATAC + velocity + 空間" data-en="GRN + cell-cell communication driven; simultaneous RNA + ATAC + velocity + spatial">最完整多模態</td><td>RNA + ATAC + velocity + space</td></tr>
+<tr><td><strong>spaSim</strong><br>(Feng 2023)</td><td data-zh="模擬組織微環境的細胞空間分佈與互動，配 SPIAT 分析" data-en="Simulates tissue microenvironment spatial distribution + interactions; pairs with SPIAT">tissue niche / interaction</td><td>cell coordinates + types</td></tr>
+<tr><td><strong>splatPop</strong><br>(Azodi 2021)</td><td data-zh="（不是空間）但加入族群結構與 eQTL，可模擬大型 cohort scRNA-seq" data-en="(Not spatial) adds population structure + eQTL for large-cohort scRNA-seq">族群尺度 cohort 資料</td><td>population-scale scRNA</td></tr>
+</tbody></table>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="三、模擬一個有兩個 domain 的組織" data-en="III. Simulating a Tissue with Two Spatial Domains">三、模擬一個有兩個 domain 的組織</h2>
+<div data-lang="zh"><p>下方模擬一個 10×10 grid 的組織，含兩個 spatial domain：左半 cortex 高表現基因 X，右半 medulla 高表現基因 Y。Moran's I 量化 spatial autocorrelation 強度——值越接近 1 表示「相同表現的 cell 越聚集」。</p></div>
+<div data-lang="en"><p>Below: a 10×10 grid tissue with two spatial domains — left cortex high in gene X, right medulla high in gene Y. Moran's I quantifies spatial autocorrelation; values near 1 mean "similar cells cluster spatially".</p></div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span data-zh="領域間 fold change" data-en="Between-domain FC">領域 FC</span> <span id="valSFC">3.0</span></label><input type="range" id="sSFC" min="10" max="80" value="30" step="2"></div>
+<div class="slider-group"><label><span data-zh="雜訊 σ" data-en="Noise σ">雜訊 σ</span> <span id="valSnoise">0.30</span></label><input type="range" id="sSnoise" min="5" max="100" value="30" step="5"></div>
+<div class="slider-group"><label><span data-zh="邊界模糊度" data-en="Boundary blur">邊界模糊度</span> <span id="valSBlur">0.0</span></label><input type="range" id="sSBlur" min="0" max="100" value="0" step="10"></div>
+<div class="sim-stats">
+<span class="sim-stat pass" id="statMoran">Moran's I = —</span>
+</div>
+<canvas id="cvSp" width="500" height="500" style="background:var(--c-surface-alt);border-radius:var(--radius);max-width:100%;display:block;margin:0 auto;"></canvas>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;margin-top:8px;">
+<span data-lang="zh">顏色：基因 X − 基因 Y（紫=cortex 高 X、琥珀=medulla 高 Y）</span>
+<span data-lang="en">Color: gene X − gene Y (purple = cortex high-X, amber = medulla high-Y)</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="關鍵概念" data-en="KEY CONCEPTS">關鍵概念</div>
+<h2 data-zh="四、空間統計核心：Moran's I 與 Geary's C" data-en="IV. Key Spatial Stats: Moran's I &amp; Geary's C">四、空間統計核心：Moran's I 與 Geary's C</h2>
+<div class="card-grid cols-2">
+<div class="card"><h4>📏 <strong>Moran's I</strong></h4>
+<div class="eq" style="font-size:.85rem;">I = (N/W) · Σᵢⱼ wᵢⱼ(xᵢ−x̄)(xⱼ−x̄) / Σᵢ(xᵢ−x̄)²</div>
+<div data-lang="zh"><p>−1 ≤ I ≤ 1。<br>I &gt; 0：spatial clustering（相鄰相似）<br>I = 0：隨機<br>I &lt; 0：dispersion（相鄰相反）</p></div>
+<div data-lang="en"><p>−1 ≤ I ≤ 1.<br>I &gt; 0: clustering (similar neighbors)<br>I = 0: random<br>I &lt; 0: dispersion (opposite neighbors)</p></div>
+</div>
+<div class="card"><h4>📏 <strong>Geary's C</strong></h4>
+<div data-lang="zh"><p>另一種空間自相關指標。對局部變異敏感（Moran 看全局）。0 = 完美正自相關；1 = 隨機；&gt;1 = 負自相關。SVG (spatially variable gene) 偵測常並用兩個。</p></div>
+<div data-lang="en"><p>An alternative autocorrelation index, sensitive to local variation (Moran is global). 0 = perfect positive autocorr; 1 = random; &gt;1 = negative autocorr. SVG detection often uses both.</p></div>
+</div>
+<div class="card"><h4>🔬 <strong>SVG 偵測工具</strong></h4>
+<div data-lang="zh"><p>SpatialDE、SPARK、SPARK-X、Giotto、nnSVG——找出表現量「在空間上有意義變化」的基因。用模擬資料（已知 spatial pattern）來 benchmark 它們。</p></div>
+<div data-lang="en"><p>SpatialDE, SPARK, SPARK-X, Giotto, nnSVG — find genes with "spatially meaningful" expression variation. Benchmarked on simulated data with known spatial patterns.</p></div>
+</div>
+<div class="card"><h4>🗺️ <strong>Cell type deconvolution</strong></h4>
+<div data-lang="zh"><p>Visium 一個 spot 含多個 cell。用 scRNA-seq 參考 + 模擬可 benchmark RCTD、cell2location、SPOTlight、CARD 等 deconvolution 演算法。</p></div>
+<div data-lang="en"><p>Each Visium spot contains multiple cells. With scRNA-seq reference + simulation, benchmarks RCTD, cell2location, SPOTlight, CARD deconvolution methods.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="五、用 SRTsim 模擬空間資料" data-en="V. Simulating Spatial Data with SRTsim">五、用 SRTsim 模擬空間資料</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">SRTsim (R)</button>
+<button class="code-tab-btn">scMultiSim (R)</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — SRTsim: learn params from real SRT, then simulate</span>
+<span class="kw">library</span>(SRTsim)
+
+<span class="comment"># Reference: real Visium tissue with annotated layers</span>
+SRT_data <span class="op">&lt;-</span> <span class="func">createSRT</span>(count_in <span class="op">=</span> counts_real,
+                       loc_in   <span class="op">=</span> spatial_coords)
+
+<span class="comment"># Estimate parameters per region</span>
+SRT_data <span class="op">&lt;-</span> <span class="func">srtsim_fit</span>(SRT_data, sim_schema <span class="op">=</span> <span class="str">"tissue"</span>)
+
+<span class="comment"># Simulate new tissue keeping spatial structure</span>
+sim <span class="op">&lt;-</span> <span class="func">srtsim_count</span>(SRT_data)
+
+<span class="comment"># Quality control: spatial autocorrelation preserved?</span>
+<span class="func">visualize_metrics</span>(sim, sim_metrics <span class="op">=</span> <span class="func">c</span>(<span class="str">"MoranI"</span>, <span class="str">"GearyC"</span>))
+</pre></div>
+<div class="code-tab-content"><pre><span class="comment"># R — scMultiSim: multi-modal (RNA + ATAC + spatial + velocity)</span>
+<span class="kw">library</span>(scMultiSim)
+
+options_ <span class="op">&lt;-</span> <span class="func">sim_true_counts</span>(
+  GRN     <span class="op">=</span> grn_500g,            <span class="comment"># pre-built GRN</span>
+  num.cells <span class="op">=</span> <span class="num">1000</span>,
+  tree    <span class="op">=</span> <span class="func">Phyla3</span>(),            <span class="comment"># 3-branch tree</span>
+  diff.cif.fraction <span class="op">=</span> <span class="num">0.8</span>,    <span class="comment"># branch-specific noise</span>
+  do.velocity <span class="op">=</span> <span class="kw">TRUE</span>,
+  cci         <span class="op">=</span> <span class="func">list</span>(params <span class="op">=</span> ccis,
+                   max.neighbors <span class="op">=</span> <span class="num">4</span>,
+                   step.size <span class="op">=</span> <span class="num">0.5</span>)
+)
+
+<span class="comment"># Add spatial layout</span>
+sim_spatial <span class="op">&lt;-</span> <span class="func">add_spatial</span>(options_,
+                            location_per_cluster <span class="op">=</span> grid_layout)
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+<div class="quiz-q">
+<p data-zh="Q1. 空間轉錄體模擬比 scRNA-seq 模擬多了什麼挑戰？" data-en="Q1. Spatial transcriptomics simulation adds what challenge over scRNA-seq?">Q1. 空間轉錄體模擬比 scRNA-seq 模擬多了什麼挑戰？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="基因數較多" data-en="More genes">基因數較多</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="必須保留 spatial autocorrelation" data-en="Must preserve spatial autocorrelation">必須保留 spatial autocorrelation</span></div>
+<div class="quiz-opt"><span data-zh="細胞更稀少" data-en="Cells are rarer">細胞更稀少</span></div>
+<div class="quiz-opt"><span data-zh="dropout 更嚴重" data-en="More dropout">dropout 更嚴重</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 空間資料中相鄰 cell 應有相關表現——這是 Moran's I &gt; 0 的核心統計結構。模擬器若打散這個結構，benchmark SVG 演算法的結果完全不可信。</span><span data-lang="en">✓ Spatially adjacent cells should correlate — the core structure measured by Moran's I &gt; 0. A simulator that breaks this makes SVG benchmarks meaningless.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. Moran's I = −0.4 代表什麼？" data-en="Q2. Moran's I = −0.4 indicates:">Q2. Moran's I = −0.4 代表什麼？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="強空間 clustering" data-en="Strong spatial clustering">強空間 clustering</span></div>
+<div class="quiz-opt"><span data-zh="隨機空間分布" data-en="Random spatial distribution">隨機空間分布</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="相鄰 cell 傾向有相反表現 (dispersion)" data-en="Adjacent cells tend to have opposite expression (dispersion)">相鄰 cell 傾向有相反表現 (dispersion)</span></div>
+<div class="quiz-opt"><span data-zh="資料品質不佳" data-en="Poor data quality">資料品質不佳</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ I &lt; 0 代表負自相關——相鄰 cell 傾向不同，常見於互斥型 motif（如棋盤排列）。生物上少見但存在。</span><span data-lang="en">✓ I &lt; 0 means negative autocorrelation — adjacent cells tend to differ (checkerboard-like). Rare in biology but possible.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. 為什麼 Visium 資料需要 cell-type deconvolution？" data-en="Q3. Why does Visium data need cell-type deconvolution?">Q3. 為什麼 Visium 資料需要 cell-type deconvolution？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Visium 用了不正確的 marker" data-en="Visium uses wrong markers">Visium 用了不正確的 marker</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="一個 spot (~55 μm) 通常包含多種細胞型" data-en="Each spot (~55 μm) typically contains multiple cell types">一個 spot (~55 μm) 通常包含多種細胞型</span></div>
+<div class="quiz-opt"><span data-zh="Visium 沒有 UMI" data-en="Visium has no UMI">Visium 沒有 UMI</span></div>
+<div class="quiz-opt"><span data-zh="Visium 解析度太高" data-en="Resolution too high">Visium 解析度太高</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Visium 每個 spot 55μm 包含 1-10+ 個細胞，混合多種細胞型。RCTD、cell2location 等 deconvolution 用 scRNA-seq 參考解開混合比例。模擬資料 (已知混合) 是它們的 benchmark 基礎。</span><span data-lang="en">✓ Each 55μm Visium spot contains 1-10+ cells of mixed types. RCTD, cell2location use scRNA-seq references to deconvolve. Simulated mixtures provide ground truth for benchmarking.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="trajectory-simulation.html"><span class="nav-dir">← Chapter 10</span><span class="nav-title" data-zh="軌跡模擬" data-en="Trajectory Sim">軌跡模擬</span></a>
+<a href="benchmark.html"><span class="nav-dir">Chapter 12 →</span><span class="nav-title" data-zh="Benchmark 設計" data-en="Benchmark Design">Benchmark 設計</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+const cv=document.getElementById('cvSp');
+const ctxSp=cv.getContext('2d');
+function normal(mu,sd){const u1=Math.random()||1e-12,u2=Math.random();return mu+sd*Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);}
+function renderSp(){
+  const fc=+document.getElementById('sSFC').value/10;
+  const sig=+document.getElementById('sSnoise').value/100;
+  const blur=+document.getElementById('sSBlur').value/100;
+  document.getElementById('valSFC').textContent=fc.toFixed(1);
+  document.getElementById('valSnoise').textContent=sig.toFixed(2);
+  document.getElementById('valSBlur').textContent=blur.toFixed(2);
+  const G=15, sz=cv.width/G;
+  const data=[]; // expression difference: X - Y, large positive = X dominant
+  for(let i=0;i<G;i++) for(let j=0;j<G;j++){
+    let p_cortex;
+    if(j<G/2 - blur*G/2) p_cortex=1.0;
+    else if(j>G/2 + blur*G/2) p_cortex=0.0;
+    else p_cortex=0.5-(j-G/2)/(2*blur*G+1e-9);
+    p_cortex=Math.max(0,Math.min(1,p_cortex));
+    // expected expression
+    const muX=p_cortex*fc + (1-p_cortex)*1.0;
+    const muY=(1-p_cortex)*fc + p_cortex*1.0;
+    const gX=muX*Math.exp(normal(0,sig));
+    const gY=muY*Math.exp(normal(0,sig));
+    data.push({i,j,diff:Math.log2(gX/gY)});
+  }
+  // Moran's I on diff
+  function moran(){
+    const vals=data.map(d=>d.diff);
+    const mean=vals.reduce((s,v)=>s+v,0)/vals.length;
+    let num=0, den=0, W=0;
+    for(let k=0;k<data.length;k++){
+      const a=data[k];
+      den+=(a.diff-mean)**2;
+      for(let l=0;l<data.length;l++){
+        if(k===l) continue;
+        const b=data[l];
+        if(Math.abs(a.i-b.i)+Math.abs(a.j-b.j)===1){
+          num+=(a.diff-mean)*(b.diff-mean);
+          W+=1;
+        }
+      }
+    }
+    return (data.length/W)*num/den;
+  }
+  document.getElementById('statMoran').textContent=`Moran's I = ${moran().toFixed(3)}`;
+  // draw
+  ctxSp.clearRect(0,0,cv.width,cv.height);
+  data.forEach(d=>{
+    // color from purple (-) to amber (+)
+    const t=Math.max(-2,Math.min(2,d.diff))/2; // -1..1
+    let r,g,b;
+    if(t>=0){r=Math.round(79+(212-79)*t); g=Math.round(59+(160-59)*t); b=Math.round(139+(60-139)*t);}
+    else{const tt=-t; r=Math.round(79*(1-tt)+24*tt); g=Math.round(59*(1-tt)+24*tt); b=Math.round(139*(1-tt)+60*tt);}
+    ctxSp.fillStyle=`rgb(${r},${g},${b})`;
+    ctxSp.fillRect(d.j*sz, d.i*sz, sz-1, sz-1);
+  });
+}
+['sSFC','sSnoise','sSBlur'].forEach(id=>document.getElementById(id).addEventListener('input',renderSp));
+renderSp();
+</script>
+</body></html>

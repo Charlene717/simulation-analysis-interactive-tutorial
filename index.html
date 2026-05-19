@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>模擬系統與數據分析 互動式教程 · Simulation Systems &amp; Data Analysis</title>
+<meta name="description" content="Bilingual interactive tutorial covering simulation foundations, Monte Carlo, ODE & stochastic systems biology, single-cell / spatial / multi-omics simulators, and benchmarking.">
+<link rel="stylesheet" href="styles.css"></head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<header class="hub-hero"><div style="position:relative;z-index:1;">
+<h1 data-zh="模擬系統與數據分析" data-en="Simulation Systems &amp; Data Analysis">模擬系統與數據分析</h1>
+<p data-lang="zh">從機率分佈到隨機微分方程，從 Monte Carlo 到單細胞模擬器——13 個章節帶你建立「用模擬思考生物資訊」的完整框架，搭配 Chart.js 互動模擬、R/Python 程式碼範例與 80+ 題測驗。</p>
+<p data-lang="en">From probability distributions to stochastic dynamics, from Monte Carlo to single-cell simulators — 13 chapters to build a complete "thinking with simulation" framework for bioinformatics, with Chart.js interactives, R/Python code, and 80+ quiz questions.</p>
+</div></header>
+
+<h2 class="hub-section-title"><span>01</span> <span data-zh="模擬基礎" data-en="Simulation Foundations">模擬基礎</span></h2>
+<div class="hub-steps-grid">
+  <a href="introduction.html" class="hub-card"><div class="hub-emoji">🎯</div><span class="step-num">Chapter 1</span><h3 data-zh="模擬導論" data-en="Introduction to Simulation">模擬導論</h3><p data-lang="zh">為什麼要模擬？In silico 實驗的角色、確定性 vs 隨機性、生信中的模擬地圖。</p><p data-lang="en">Why simulate? The role of in silico experiments, deterministic vs stochastic, a map of simulations in bioinformatics.</p></a>
+  <a href="random-numbers.html" class="hub-card"><div class="hub-emoji">🎰</div><span class="step-num">Chapter 2</span><h3 data-zh="隨機數與機率分布" data-en="Random Numbers &amp; Distributions">隨機數與機率分布</h3><p data-lang="zh">PRNG、種子、Normal/Poisson/NegBin/Gamma/Dirichlet——為什麼 scRNA-seq 偏愛 NB？</p><p data-lang="en">PRNGs, seeds, Normal/Poisson/NegBin/Gamma/Dirichlet — why scRNA-seq loves NB.</p></a>
+  <a href="monte-carlo.html" class="hub-card"><div class="hub-emoji">📐</div><span class="step-num">Chapter 3</span><h3 data-zh="Monte Carlo 方法" data-en="Monte Carlo Methods">Monte Carlo 方法</h3><p data-lang="zh">MC 積分、Importance Sampling、MCMC，互動估計 π 與收斂判斷。</p><p data-lang="en">MC integration, importance sampling, MCMC, with an interactive π estimator and convergence diagnostics.</p></a>
+</div>
+
+<h2 class="hub-section-title"><span>02</span> <span data-zh="統計模擬" data-en="Statistical Simulation">統計模擬</span></h2>
+<div class="hub-steps-grid">
+  <a href="bootstrap.html" class="hub-card"><div class="hub-emoji">🔁</div><span class="step-num">Chapter 4</span><h3 data-zh="Bootstrap 與重抽樣" data-en="Bootstrap &amp; Resampling">Bootstrap 與重抽樣</h3><p data-lang="zh">Bootstrap CI、Permutation、Jackknife。為什麼模擬可以替你檢定？</p><p data-lang="en">Bootstrap CIs, permutation, jackknife — when simulation replaces analytical tests.</p></a>
+  <a href="power-analysis.html" class="hub-card"><div class="hub-emoji">⚖️</div><span class="step-num">Chapter 5</span><h3 data-zh="檢定力與樣本數" data-en="Power &amp; Sample Size">檢定力與樣本數</h3><p data-lang="zh">Type I/II 錯誤、effect size、scPower 規劃 scRNA-seq 樣本數的互動工具。</p><p data-lang="en">Type I/II errors, effect size, and an interactive scPower-style sample-size planner.</p></a>
+</div>
+
+<h2 class="hub-section-title"><span>03</span> <span data-zh="系統生物學模擬" data-en="Systems-Biology Simulation">系統生物學模擬</span></h2>
+<div class="hub-steps-grid">
+  <a href="ode-dynamics.html" class="hub-card"><div class="hub-emoji">📉</div><span class="step-num">Chapter 6</span><h3 data-zh="ODE 動力學模型" data-en="ODE Dynamics">ODE 動力學模型</h3><p data-lang="zh">質量作用、Michaelis-Menten、Hill 函數、SIR、Lotka-Volterra；即時模擬振盪器。</p><p data-lang="en">Mass action, Michaelis-Menten, Hill, SIR, Lotka-Volterra; live oscillator simulator.</p></a>
+  <a href="gillespie.html" class="hub-card"><div class="hub-emoji">⚡</div><span class="step-num">Chapter 7</span><h3 data-zh="Gillespie 隨機模擬" data-en="Gillespie SSA">Gillespie 隨機模擬</h3><p data-lang="zh">為什麼基因表達需要隨機？SSA、Tau-leaping、轉錄 bursting 模擬。</p><p data-lang="en">Why does gene expression need stochasticity? SSA, tau-leaping, transcriptional bursting.</p></a>
+  <a href="grn-boolean.html" class="hub-card"><div class="hub-emoji">🕸️</div><span class="step-num">Chapter 8</span><h3 data-zh="GRN 與 Boolean Networks" data-en="GRN &amp; Boolean Networks">GRN 與 Boolean Networks</h3><p data-lang="zh">Kauffman 模型、attractor、BoolNet、MaBoSS——細胞狀態的拓樸結構。</p><p data-lang="en">Kauffman, attractors, BoolNet, MaBoSS — the topology of cell states.</p></a>
+</div>
+
+<h2 class="hub-section-title"><span>04</span> <span data-zh="單細胞與多體學模擬" data-en="Single-Cell &amp; Multi-Omics Simulation">單細胞與多體學模擬</span></h2>
+<div class="hub-steps-grid">
+  <a href="scrna-simulation.html" class="hub-card"><div class="hub-emoji">🧫</div><span class="step-num">Chapter 9</span><h3 data-zh="scRNA-seq 數據模擬" data-en="scRNA-seq Simulation">scRNA-seq 數據模擬</h3><p data-lang="zh">Splatter、scDesign2/3、SymSim、muscat、splatPop、SPARSim 完整比較。</p><p data-lang="en">Splatter, scDesign2/3, SymSim, muscat, splatPop, SPARSim — a full comparison.</p></a>
+  <a href="trajectory-simulation.html" class="hub-card"><div class="hub-emoji">🛤️</div><span class="step-num">Chapter 10</span><h3 data-zh="軌跡與發育模擬" data-en="Trajectory &amp; Velocity Simulation">軌跡與發育模擬</h3><p data-lang="zh">dyngen、PROSSTT、dyntoy；模擬 RNA velocity 的「真值」資料。</p><p data-lang="en">dyngen, PROSSTT, dyntoy; simulating ground-truth RNA velocity data.</p></a>
+  <a href="spatial-multiomics-sim.html" class="hub-card"><div class="hub-emoji">🗺️</div><span class="step-num">Chapter 11</span><h3 data-zh="空間 / 多體學模擬" data-en="Spatial &amp; Multi-Omics Simulation">空間 / 多體學模擬</h3><p data-lang="zh">SRTsim、scMultiSim、spaSim——空間表現、多模態、細胞間互動。</p><p data-lang="en">SRTsim, scMultiSim, spaSim — spatial expression, multi-modal, cell-cell interaction.</p></a>
+</div>
+
+<h2 class="hub-section-title"><span>05</span> <span data-zh="評估與實戰" data-en="Evaluation &amp; In Practice">評估與實戰</span></h2>
+<div class="hub-steps-grid">
+  <a href="benchmark.html" class="hub-card"><div class="hub-emoji">🏆</div><span class="step-num">Chapter 12</span><h3 data-zh="Benchmark 設計與評估" data-en="Benchmark Design &amp; Evaluation">Benchmark 設計與評估</h3><p data-lang="zh">FDR/ROC/ARI/NMI、calibration、dynbenchmark、Open Problems、SimBench。</p><p data-lang="en">FDR/ROC/ARI/NMI, calibration, dynbenchmark, Open Problems, SimBench.</p></a>
+  <a href="case-studies.html" class="hub-card"><div class="hub-emoji">🔬</div><span class="step-num">Chapter 13</span><h3 data-zh="案例研究" data-en="Case Studies">案例研究</h3><p data-lang="zh">三個從「模擬」到「結論」的完整 case：DE 方法比較、pseudotime 評估、SIR 校準。</p><p data-lang="en">Three end-to-end cases: DE method comparison, pseudotime benchmarking, SIR calibration.</p></a>
+</div>
+
+<h2 class="hub-section-title"><span>06</span> <span data-zh="延伸學習" data-en="Further Learning">延伸學習</span></h2>
+<div class="hub-steps-grid">
+  <a href="references/index.html" class="hub-card"><div class="hub-emoji">📚</div><span class="step-num">References</span><h3 data-zh="文獻與工具總覽" data-en="References &amp; Tools">文獻與工具總覽</h3><p data-lang="zh">每章對應的論文 DOI、GitHub、Bioconductor vignette 與 tutorial 連結，含疑義注記。</p><p data-lang="en">Per-chapter DOIs, GitHub repos, Bioconductor vignettes, tutorial links, and errata.</p></a>
+  <a href="simulation-quiz/index.html" class="hub-card" target="_blank" rel="noopener"><div class="hub-emoji">📝</div><span class="step-num">Quiz</span><h3 data-zh="互動式考題" data-en="Interactive Quiz">互動式考題</h3><p data-lang="zh">涵蓋 13 章的單選/多選/是非，內建練習/考試雙模式、錯題複習、隨機練習、多使用者進度。</p><p data-lang="en">Single-choice, multi-select, and true/false questions across 13 chapters with practice/exam modes, wrong-answer review, random practice, and multi-user progress.</p></a>
+</div>
+<div style="height:60px"></div>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+<script src="i18n.js"></script>
+</body></html>

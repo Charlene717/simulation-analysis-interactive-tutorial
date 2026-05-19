@@ -1,0 +1,373 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 9: scRNA-seq Simulation · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html" class="active">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 9 / 13</div>
+<h1 data-zh="scRNA-seq 數據模擬" data-en="scRNA-seq Data Simulation">scRNA-seq 數據模擬</h1>
+<p class="subtitle" data-lang="zh">把 cell × gene count matrix 從機率模型「重新長出來」——Splatter、scDesign、SymSim 的世界。</p>
+<p class="subtitle" data-lang="en">Regenerate cell × gene count matrices from probabilistic models — the world of Splatter, scDesign, and SymSim.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="目標" data-en="GOAL">目標</div>
+<h2 data-zh="一、scRNA-seq 模擬器在解什麼問題？" data-en="I. What scRNA-seq Simulators Solve">一、scRNA-seq 模擬器在解什麼問題？</h2>
+<div data-lang="zh">
+<p>給定真實 scRNA-seq 計數矩陣 <code>Y ∈ ℕ^{cell × gene}</code>，模擬器要學會其機率分布 P(Y)，然後可以：</p>
+<ul>
+<li><strong>產出合成 Y'</strong>，搭配已知 ground truth（哪些基因 DE、哪個細胞屬哪個 cluster、軌跡是什麼形狀）</li>
+<li>用於 benchmark DE / clustering / trajectory / integration 等演算法</li>
+<li>規劃實驗 (power, sample size)</li>
+<li>當作 ML 訓練的擴增資料</li>
+</ul>
+<p>核心挑戰：scRNA-seq 的真實統計包含——</p>
+<ol>
+<li><strong>負二項計數</strong>（var &gt; mean，由捕獲效率不一致造成）</li>
+<li><strong>大量零</strong>（每個細胞可偵測 10-30% 基因）</li>
+<li><strong>細胞間 size factor</strong> 變異（library size 差異 10⁴+）</li>
+<li><strong>細胞型結構</strong>（discrete clusters）或<strong>軌跡</strong>（continuous lineage）</li>
+<li><strong>批次效應</strong>（batch effect）</li>
+</ol>
+</div>
+<div data-lang="en">
+<p>Given a real count matrix <code>Y ∈ ℕ^{cell × gene}</code>, simulators learn P(Y), then can:</p>
+<ul>
+<li><strong>Produce synthetic Y'</strong> with known ground truth (which genes are DE, which cell belongs to which cluster, trajectory shape)</li>
+<li>Benchmark DE / clustering / trajectory / integration methods</li>
+<li>Plan experiments (power, sample size)</li>
+<li>Serve as ML training-data augmentation</li>
+</ul>
+<p>Core challenges — real scRNA-seq has:</p>
+<ol>
+<li><strong>Negative-binomial counts</strong> (var &gt; mean from capture-efficiency variation)</li>
+<li><strong>Many zeros</strong> (10-30% of genes detectable per cell)</li>
+<li><strong>Cell-level size factors</strong> (library sizes differ 10⁴+)</li>
+<li><strong>Cell-type structure</strong> (discrete clusters) or <strong>trajectories</strong> (continuous lineages)</li>
+<li><strong>Batch effects</strong></li>
+</ol>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="工具總覽" data-en="TOOL LANDSCAPE">工具總覽</div>
+<h2 data-zh="二、主流模擬器全景比較" data-en="II. Landscape of Major Simulators">二、主流模擬器全景比較</h2>
+<table class="comp-table"><thead><tr><th data-zh="工具" data-en="Tool">工具</th><th data-zh="模型核心" data-en="Model">模型核心</th><th data-zh="優勢" data-en="Strength">優勢</th><th data-zh="侷限" data-en="Limit">侷限</th></tr></thead><tbody>
+<tr><td><strong>Splatter</strong><br>(Zappia 2017)</td><td data-zh="LogNormal 基因均值 → Gamma size factor → NegBin 計數；可加 DE、path、batch、dropout" data-en="LogNormal gene means → Gamma size factor → NegBin counts; supports DE, paths, batch, dropout">LogNormal × Gamma × NegBin</td><td data-zh="最廣泛使用；參數可估計自真實資料 (splatEstimate)" data-en="Most widely used; parameters estimated from real data via splatEstimate">廣用、易估參</td><td data-zh="忽略基因間相關性" data-en="Ignores gene-gene correlation">忽略基因相關性</td></tr>
+<tr><td><strong>scDesign2</strong><br>(Sun 2021)</td><td data-zh="Gaussian copula + 邊際 ZINB / NB" data-en="Gaussian copula + marginal ZINB / NB">copula 保留相關結構</td><td data-zh="保留基因-基因相關；對 marginal 統計非常準" data-en="Preserves gene-gene correlation; accurate marginals">準確邊際 + 相關</td><td data-zh="不支援軌跡" data-en="No trajectory support">不支援軌跡</td></tr>
+<tr><td><strong>scDesign3</strong><br>(Song 2024)</td><td data-zh="GAMLSS / copula 統一框架，可處理多模態與空間" data-en="Unified GAMLSS/copula framework supporting multi-modal and spatial">統一框架，覆蓋多模態 + 空間</td><td data-zh="最完整的「next-gen」模擬器" data-en="The most complete &quot;next-gen&quot; simulator">最現代化</td><td data-zh="參數量大，估參較重" data-en="Many parameters, fitting is heavy">估參較重</td></tr>
+<tr><td><strong>SymSim</strong><br>(Zhang 2019)</td><td data-zh="兩階段：分子層級 (內在、外在變異) + 技術層級 (捕獲、PCR)" data-en="Two-tier: molecular (intrinsic + extrinsic variation) + technical (capture, PCR)">兩階段機制模型</td><td data-zh="機制可解釋；可分離 biological vs technical noise" data-en="Mechanistically interpretable; separates biological vs technical noise">機制清晰</td><td data-zh="參數較難估" data-en="Harder to fit">參數難估</td></tr>
+<tr><td><strong>muscat (simData)</strong><br>(Crowell 2020)</td><td data-zh="multi-sample DE/DS 模擬器；以 NegBin GLM 與 mixed model 為基礎" data-en="Multi-sample DE/DS simulator; NegBin GLM + mixed model">多樣本 DE/DS 設計</td><td data-zh="專為 DS 分析 benchmark 設計" data-en="Built for DS-analysis benchmarking">DS-aware</td><td data-zh="軌跡支援有限" data-en="Limited trajectory">軌跡有限</td></tr>
+<tr><td><strong>splatPop</strong><br>(Azodi 2021)</td><td data-zh="在 Splatter 上加入族群結構與 eQTL" data-en="Adds population structure + eQTL to Splatter">族群 + eQTL</td><td data-zh="唯一支援 population-scale scRNA-seq" data-en="Only population-scale scRNA simulator">族群尺度</td><td data-zh="繼承 Splatter 缺點" data-en="Inherits Splatter limits">繼承 Splatter 缺點</td></tr>
+<tr><td><strong>SPARSim</strong><br>(Baruzzo 2020)</td><td data-zh="多變量 Gamma + Poisson 框架" data-en="Multivariate Gamma + Poisson">multi-Gamma + Poisson</td><td data-zh="極接近真實 marginal 分布" data-en="Excellent marginal fit">marginal 極準</td><td data-zh="沒有軌跡 / batch 設計" data-en="No trajectory / batch design">無軌跡</td></tr>
+<tr><td><strong>powsimR</strong><br>(Vieth 2017)</td><td data-zh="專為 power analysis 設計的模擬 + 評估框架" data-en="Simulator + evaluator specifically for power analysis">power 分析專用</td><td data-zh="覆蓋多個 DE 方法的 power" data-en="Covers many DE methods' power">DE power</td><td data-zh="不適合 clustering benchmark" data-en="Not for clustering benchmarks">不適合 clustering</td></tr>
+</tbody></table>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="Splatter 數學模型" data-en="SPLATTER MATH">Splatter 數學模型</h2>
+<h2 data-zh="三、Splatter 的生成模型" data-en="III. The Splatter Generative Model">三、Splatter 的生成模型</h2>
+<div data-lang="zh"><p>Splatter 是最廣泛使用的模擬器，理解它的生成過程就掌握了核心想法：</p></div>
+<div data-lang="en"><p>Splatter is the most widely used simulator; understanding its generative process gives you the core idea:</p></div>
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4 data-zh="基因均值 — LogNormal" data-en="Gene means — LogNormal">基因均值 — LogNormal</h4>
+<div data-lang="zh"><p>每個基因 <em>g</em> 有自己的平均表現量 λ_g ~ LogNormal(μ_loc, μ_scale)。這捕捉「大多數基因表現低、少數基因表現極高」的長尾分布。</p></div>
+<div data-lang="en"><p>Each gene g has its own mean λ_g ~ LogNormal(μ_loc, μ_scale), capturing the long tail: most genes low, few extremely high.</p></div>
+</div>
+<div class="workflow-step" data-step="2"><h4 data-zh="細胞 size factor — Gamma" data-en="Cell size factor — Gamma">細胞 size factor — Gamma</h4>
+<div data-lang="zh"><p>每個細胞 <em>c</em> 有自己的「容量」 s_c ~ Gamma(shape, scale)。它反映 library size 變異。</p></div>
+<div data-lang="en"><p>Each cell c has its own "library scaling" s_c ~ Gamma(shape, scale), reflecting library-size variability.</p></div>
+</div>
+<div class="workflow-step" data-step="3"><h4 data-zh="生物變異 — BCV" data-en="Biological variation — BCV">生物變異 — BCV</h4>
+<div data-lang="zh"><p>對每個 (c, g) 抽取生物變異因子 b_{cg}，與 λ_g、s_c 相乘得到細胞特定均值 μ_{cg}。BCV (Biological Coefficient of Variation) ~ χ²/df。</p></div>
+<div data-lang="en"><p>For each (c, g) draw a biological variation factor b_{cg}; multiply with λ_g, s_c to get cell-specific mean μ_{cg}. BCV ~ χ²/df.</p></div>
+</div>
+<div class="workflow-step" data-step="4"><h4 data-zh="計數 — Negative Binomial" data-en="Counts — Negative Binomial">計數 — Negative Binomial</h4>
+<div data-lang="zh"><p>Y_{cg} | μ_{cg} ~ NegBin(μ_{cg}, size = 1/BCV²_{cg})。最後一步：抽計數。</p></div>
+<div data-lang="en"><p>Y_{cg} | μ_{cg} ~ NegBin(μ_{cg}, size = 1/BCV²_{cg}). Final step: draw counts.</p></div>
+</div>
+<div class="workflow-step" data-step="5"><h4 data-zh="Dropout — 邏輯函數" data-en="Dropout — logistic">Dropout — 邏輯函數</h4>
+<div data-lang="zh"><p>每個 (c, g) 以機率 1/(1+exp(-(λ_drop + κ·log(μ_{cg})))) 把計數歸零，模擬 droplet protocol 的 dropout。</p></div>
+<div data-lang="en"><p>Each (c, g) is zero'd with probability 1/(1+exp(-(λ_drop + κ·log(μ_{cg})))) to mimic droplet-protocol dropout.</p></div>
+</div>
+</div>
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>Townes et al. 2019</strong> 質疑「dropout」這個假設——在現代 10x Chromium 資料上，零並不比 Poisson/NegBin 預期的更多。因此 ZINB 不是必要的，但 Splatter 的選項仍存在。</span>
+<span data-lang="en"><strong>Townes et al. 2019</strong> challenged the "dropout" assumption — modern 10x Chromium zeros are not in excess of Poisson/NegBin predictions. Hence ZINB is unnecessary, though Splatter still offers it as an option.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="四、Splatter-style 模擬器：調 dropout 看 UMAP" data-en="IV. Splatter-style Simulator: Tune Dropout, See UMAP">四、Splatter-style 模擬器：調 dropout 看 UMAP</h2>
+<div data-lang="zh"><p>下方用簡化 Splatter 模型模擬 300 cells × 50 genes、3 個 cluster，並做 PCA。增加 BCV 或 dropout，觀察 cluster 是否還能區分。</p></div>
+<div data-lang="en"><p>Below uses a simplified Splatter model to simulate 300 cells × 50 genes, 3 clusters, with PCA. Increase BCV or dropout — watch clusters merge.</p></div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span>BCV (biological CV)</span> <span id="valBCV">0.3</span></label><input type="range" id="sBCV" min="5" max="200" value="30" step="5"></div>
+<div class="slider-group"><label><span data-zh="Dropout 強度" data-en="Dropout strength">Dropout 強度</span> <span id="valDrop">0.0</span></label><input type="range" id="sDrop" min="0" max="100" value="0" step="5"></div>
+<div class="slider-group"><label><span data-zh="DE 強度 (cluster 間 fold change)" data-en="DE strength (between-cluster FC)">DE 強度</span> <span id="valDE">2.0</span></label><input type="range" id="sDE" min="10" max="60" value="20" step="2"></div>
+<div class="sim-stats">
+<span class="sim-stat pass" id="statZero">% zeros = —</span>
+<span class="sim-stat" id="statSep">cluster separation (silhouette) = —</span>
+</div>
+<div class="chart-container" style="height:420px;"><canvas id="chPCA"></canvas></div>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;">
+<span data-lang="zh">每個點為一個細胞，顏色為其真實 cluster ｜ X/Y 軸為 PC1/PC2</span>
+<span data-lang="en">Each dot = a cell, color = true cluster ｜ Axes: PC1/PC2</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="五、用 Splatter / scDesign3 模擬" data-en="V. Simulating with Splatter / scDesign3">五、用 Splatter / scDesign3 模擬</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">Splatter (R)</button>
+<button class="code-tab-btn">scDesign3 (R)</button>
+<button class="code-tab-btn">Python (scanpy)</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — Splatter: estimate from real data, then simulate</span>
+<span class="kw">library</span>(splatter); <span class="kw">library</span>(SingleCellExperiment)
+
+real_counts <span class="op">&lt;-</span> <span class="func">counts</span>(sce_pbmc)   <span class="comment"># your real SCE</span>
+params <span class="op">&lt;-</span> <span class="func">splatEstimate</span>(real_counts)
+
+<span class="comment"># Simulate with 3 cell types, 10% DE genes</span>
+sim <span class="op">&lt;-</span> <span class="func">splatSimulate</span>(
+  params,
+  method     <span class="op">=</span> <span class="str">"groups"</span>,
+  group.prob <span class="op">=</span> <span class="func">c</span>(<span class="num">0.4</span>, <span class="num">0.4</span>, <span class="num">0.2</span>),
+  de.prob    <span class="op">=</span> <span class="num">0.1</span>,
+  de.facLoc  <span class="op">=</span> <span class="num">0.5</span>,
+  batchCells <span class="op">=</span> <span class="num">1000</span>,
+  seed       <span class="op">=</span> <span class="num">42</span>
+)
+<span class="comment"># sim is a SingleCellExperiment with rowData containing true DE genes</span>
+<span class="comment"># colData("Group") contains true cluster labels</span>
+</pre></div>
+<div class="code-tab-content"><pre><span class="comment"># R — scDesign3: copula-based, multi-modal</span>
+<span class="kw">library</span>(scDesign3)
+
+scd <span class="op">&lt;-</span> <span class="func">fit_marginal</span>(
+  data <span class="op">=</span> sce_pbmc, predictor <span class="op">=</span> <span class="str">"gene"</span>,
+  mu_formula <span class="op">=</span> <span class="str">"s(pseudotime, k=10)"</span>,    <span class="comment"># trajectory</span>
+  sigma_formula <span class="op">=</span> <span class="str">"1"</span>, family_use <span class="op">=</span> <span class="str">"nb"</span>
+)
+scd_copula <span class="op">&lt;-</span> <span class="func">fit_copula</span>(sce_pbmc, scd, copula <span class="op">=</span> <span class="str">"gaussian"</span>)
+
+sim <span class="op">&lt;-</span> <span class="func">simu_new</span>(scd_copula, sce_pbmc, n_cores <span class="op">=</span> <span class="num">4</span>)
+</pre></div>
+<div class="code-tab-content"><pre><span class="comment"># Python — call Splatter via rpy2 OR use SimplerSim</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np, anndata <span class="kw">as</span> ad
+rng <span class="op">=</span> np.random.default_rng(<span class="num">42</span>)
+n_cells, n_genes <span class="op">=</span> <span class="num">1000</span>, <span class="num">2000</span>
+
+<span class="comment"># Hand-rolled minimal Splatter-style</span>
+gene_means   <span class="op">=</span> rng.lognormal(<span class="num">0.5</span>, <span class="num">1.5</span>, size<span class="op">=</span>n_genes)
+size_factor  <span class="op">=</span> rng.gamma(<span class="num">2</span>, <span class="num">0.5</span>, size<span class="op">=</span>n_cells)
+bcv          <span class="op">=</span> <span class="num">0.3</span>
+
+mu      <span class="op">=</span> np.outer(size_factor, gene_means)
+counts  <span class="op">=</span> rng.negative_binomial(
+            n<span class="op">=</span><span class="num">1</span><span class="op">/</span>bcv<span class="op">**</span><span class="num">2</span>,
+            p<span class="op">=</span>(<span class="num">1</span><span class="op">/</span>bcv<span class="op">**</span><span class="num">2</span>)<span class="op">/</span>(<span class="num">1</span><span class="op">/</span>bcv<span class="op">**</span><span class="num">2</span> <span class="op">+</span> mu))
+adata <span class="op">=</span> ad.AnnData(counts)
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+<div class="quiz-q">
+<p data-zh="Q1. Splatter 用什麼分布生成最終 cell × gene 計數？" data-en="Q1. Splatter draws the final counts from:">Q1. Splatter 用什麼分布生成最終 cell × gene 計數？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Poisson" data-en="Poisson">Poisson</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="Negative Binomial" data-en="Negative Binomial">Negative Binomial</span></div>
+<div class="quiz-opt"><span data-zh="Normal" data-en="Normal">Normal</span></div>
+<div class="quiz-opt"><span data-zh="Multinomial" data-en="Multinomial">Multinomial</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Splatter 在 LogNormal × Gamma 框架下，最終一步是 NB(μ_{cg}, size=1/BCV²)。</span><span data-lang="en">✓ Within the LogNormal × Gamma framework, the final step is NB(μ_{cg}, size = 1/BCV²).</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. 為什麼研究者選擇 scDesign2/3 而不是 Splatter？" data-en="Q2. Why might one choose scDesign2/3 over Splatter?">Q2. 為什麼研究者選擇 scDesign2/3 而不是 Splatter？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="Splatter 已停止維護" data-en="Splatter is unmaintained">Splatter 已停止維護</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="scDesign 透過 copula 保留基因-基因相關結構" data-en="scDesign uses copulas to preserve gene-gene correlations">scDesign 透過 copula 保留基因-基因相關結構</span></div>
+<div class="quiz-opt"><span data-zh="Splatter 無法處理 dropout" data-en="Splatter cannot handle dropout">Splatter 無法處理 dropout</span></div>
+<div class="quiz-opt"><span data-zh="scDesign 比較快" data-en="scDesign is faster">scDesign 比較快</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Splatter 假設基因獨立，會嚴重低估 co-expression 結構。scDesign 用 Gaussian copula 保留 marginal 分布同時保留聯合結構。</span><span data-lang="en">✓ Splatter assumes gene independence and underestimates co-expression. scDesign uses a Gaussian copula to retain marginals AND joint structure.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. Townes et al. 2019 對 scRNA-seq 零計數的關鍵發現是？" data-en="Q3. Townes et al. 2019's key finding about zeros in scRNA-seq is:">Q3. Townes et al. 2019 對 scRNA-seq 零計數的關鍵發現是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="零實際上是噪音，應移除" data-en="Zeros are noise, should be removed">零實際上是噪音，應移除</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="現代 10x 資料的零並非「過多」，NegBin 就夠，不需 ZINB" data-en="Modern 10x zeros are NOT excess; NegBin suffices, ZINB unnecessary">現代 10x 資料的零並非「過多」，NegBin 就夠，不需 ZINB</span></div>
+<div class="quiz-opt"><span data-zh="應使用 imputation 填補零" data-en="Imputation must fill zeros">應使用 imputation 填補零</span></div>
+<div class="quiz-opt"><span data-zh="ZINB 是唯一正確模型" data-en="ZINB is the only correct model">ZINB 是唯一正確模型</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Townes 2019 (Genome Biology) 顯示：許多 10x Chromium 資料的零完全可由 NegBin 解釋——「dropout」的概念被高估了。</span><span data-lang="en">✓ Townes 2019 (Genome Biology) showed many 10x zeros are explained by NegBin alone — the "dropout" framing is over-stated.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="grn-boolean.html"><span class="nav-dir">← Chapter 8</span><span class="nav-title" data-zh="GRN &amp; Boolean" data-en="GRN &amp; Boolean">GRN &amp; Boolean</span></a>
+<a href="trajectory-simulation.html"><span class="nav-dir">Chapter 10 →</span><span class="nav-title" data-zh="軌跡模擬" data-en="Trajectory Sim">軌跡模擬</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+// Splatter-style mini-simulator with PCA
+function normal(mu,sd){const u1=Math.random()||1e-12,u2=Math.random();return mu+sd*Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);}
+function gammaSample(shape, scale){
+  if(shape<1) return gammaSample(shape+1, scale)*Math.pow(Math.random(),1/shape);
+  const d=shape-1/3, c=1/Math.sqrt(9*d);
+  while(true){
+    let x,v;
+    do {x=normal(0,1); v=1+c*x;} while(v<=0);
+    v=v*v*v; const u=Math.random();
+    if(u<1-0.0331*x*x*x*x) return d*v*scale;
+    if(Math.log(u)<0.5*x*x+d*(1-v+Math.log(v))) return d*v*scale;
+  }
+}
+function poisson(lam){
+  if(lam<30){const L=Math.exp(-lam); let k=0,p=1; do{k++;p*=Math.random();}while(p>L); return k-1;}
+  return Math.max(0, Math.round(normal(lam, Math.sqrt(lam))));
+}
+function nbinom(mu, size){
+  const lam=gammaSample(size, mu/size);
+  return poisson(lam);
+}
+
+function simulate(){
+  const bcv=+document.getElementById('sBCV').value/100;
+  const dropI=+document.getElementById('sDrop').value/100;
+  const deFC=+document.getElementById('sDE').value/10;
+  document.getElementById('valBCV').textContent=bcv.toFixed(2);
+  document.getElementById('valDrop').textContent=dropI.toFixed(2);
+  document.getElementById('valDE').textContent=deFC.toFixed(1);
+  const N=180, G=50, K=3, DE_FRAC=0.3;
+  // gene baseline means
+  const geneMu=Array.from({length:G},()=>Math.exp(normal(1.0, 1.0)));
+  // de pattern: 30% of genes get cluster-specific fold change
+  const deFlag=Array.from({length:G},()=>Math.random()<DE_FRAC);
+  const deAssign=Array.from({length:G},()=>Math.floor(Math.random()*K));
+  // cells
+  const labels=[], counts=[];
+  for(let i=0;i<N;i++){
+    const k=Math.floor(i/(N/K));
+    labels.push(k);
+    const sf=gammaSample(2, 0.5);
+    const row=[];
+    for(let g=0;g<G;g++){
+      let m=geneMu[g]*sf;
+      if(deFlag[g] && deAssign[g]===k) m*=deFC;
+      let c=nbinom(m, 1/(bcv*bcv));
+      if(Math.random()<dropI) c=0;
+      row.push(c);
+    }
+    counts.push(row);
+  }
+  // log-normalize and PCA (power method on centered cov)
+  const log=counts.map(r=>r.map(v=>Math.log1p(v)));
+  // center
+  const mu=Array(G).fill(0);
+  log.forEach(r=>r.forEach((v,g)=>mu[g]+=v/N));
+  const X=log.map(r=>r.map((v,g)=>v-mu[g]));
+  // Compute Gram via 2D power iteration
+  function project(X){
+    // Initialize random direction in gene space
+    let v1=Array.from({length:G},()=>normal(0,1));
+    function norm(v){const s=Math.sqrt(v.reduce((a,x)=>a+x*x,0))||1; return v.map(x=>x/s);}
+    function matvec(X, v){
+      return X.map(r=>r.reduce((s,x,i)=>s+x*v[i],0));
+    }
+    function leftMatvec(X, w){
+      const out=Array(G).fill(0);
+      X.forEach((r,i)=>r.forEach((x,g)=>out[g]+=x*w[i]));
+      return out;
+    }
+    v1=norm(v1);
+    // X^T X v
+    for(let it=0;it<25;it++){
+      const w=matvec(X, v1);
+      v1=norm(leftMatvec(X, w));
+    }
+    const proj1=matvec(X, v1);
+    // deflate
+    const X2=X.map((r,i)=>r.map((x,g)=>x - proj1[i]*v1[g]));
+    let v2=Array.from({length:G},()=>normal(0,1));
+    v2=norm(v2);
+    for(let it=0;it<25;it++){
+      const w=matvec(X2, v2);
+      v2=norm(leftMatvec(X2, w));
+    }
+    const proj2=matvec(X2, v2);
+    return [proj1, proj2];
+  }
+  const [p1, p2]=project(X);
+  // Cluster colors
+  const palette=['#4f3b8b','#d4a03c','#1f7a4d'];
+  const datasets=[];
+  for(let k=0;k<K;k++){
+    const pts=[];
+    for(let i=0;i<N;i++){
+      if(labels[i]===k) pts.push({x:p1[i], y:p2[i]});
+    }
+    datasets.push({label:`Cluster ${k+1}`, data:pts, backgroundColor:palette[k], pointRadius:4, borderColor:'rgba(0,0,0,.2)', borderWidth:.5});
+  }
+  // stats
+  const totalZ=counts.reduce((s,r)=>s+r.filter(v=>v===0).length,0);
+  document.getElementById('statZero').textContent=`% zeros = ${(100*totalZ/(N*G)).toFixed(1)}%`;
+  // crude silhouette (intra vs inter dist in 2D)
+  function dist(a,b){return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2);}
+  const all=datasets.flatMap((d,i)=>d.data.map(p=>({...p, k:i})));
+  let sil=0;
+  all.forEach(p=>{
+    const same=all.filter(q=>q.k===p.k && q!==p);
+    const other=all.filter(q=>q.k!==p.k);
+    if(same.length===0||other.length===0) return;
+    const a=same.reduce((s,q)=>s+dist(p,q),0)/same.length;
+    const b=other.reduce((s,q)=>s+dist(p,q),0)/other.length;
+    sil+=(b-a)/Math.max(a,b);
+  });
+  sil/=all.length;
+  document.getElementById('statSep').textContent=`silhouette = ${sil.toFixed(2)}`;
+  const ctx=document.getElementById('chPCA').getContext('2d');
+  if(window._chPCA) window._chPCA.destroy();
+  window._chPCA=new Chart(ctx,{type:'scatter',data:{datasets},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{x:{title:{display:true,text:'PC1'}},y:{title:{display:true,text:'PC2'}}}
+  }});
+}
+['sBCV','sDrop','sDE'].forEach(id=>document.getElementById(id).addEventListener('input',simulate));
+simulate();
+</script>
+</body></html>

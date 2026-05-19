@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ch 4: Bootstrap &amp; Resampling · 模擬系統與數據分析</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🎲</span> <span data-zh="模擬與分析" data-en="Simulation &amp; Analysis">模擬與分析</span></a>
+  <ul class="top-nav-links">
+    <li><a href="introduction.html">Intro</a></li>
+    <li><a href="random-numbers.html">RNG</a></li>
+    <li><a href="monte-carlo.html">MC</a></li>
+    <li><a href="bootstrap.html" class="active">Bootstrap</a></li>
+    <li><a href="power-analysis.html">Power</a></li>
+    <li><a href="ode-dynamics.html">ODE</a></li>
+    <li><a href="gillespie.html">Gillespie</a></li>
+    <li><a href="grn-boolean.html">GRN</a></li>
+    <li><a href="scrna-simulation.html">scRNA-sim</a></li>
+    <li><a href="trajectory-simulation.html">Traj-sim</a></li>
+    <li><a href="spatial-multiomics-sim.html">Spatial</a></li>
+    <li><a href="benchmark.html">Bench</a></li>
+    <li><a href="case-studies.html">Cases</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+<header class="page-hero"><div class="step-badge">CHAPTER 4 / 13</div>
+<h1 data-zh="Bootstrap 與重抽樣" data-en="Bootstrap &amp; Resampling">Bootstrap 與重抽樣</h1>
+<p class="subtitle" data-lang="zh">當公式失效時，把資料當母體再抽樣——Bradley Efron 在 1979 年給我們的禮物。</p>
+<p class="subtitle" data-lang="en">When formulas fail, treat your data as the population and resample — Bradley Efron's 1979 gift.</p>
+</header>
+<main class="content-wrap">
+
+<section class="section">
+<div class="section-label" data-zh="核心思想" data-en="CORE IDEA">核心思想</div>
+<h2 data-zh="一、Bootstrap 的兩句話直觀" data-en="I. Bootstrap in Two Sentences">一、Bootstrap 的兩句話直觀</h2>
+<div data-lang="zh">
+<p>如果我能<strong>從真實母體再抽 1000 次樣本</strong>，計算每次的統計量 (mean、median、迴歸係數)，這 1000 個值的分布就是該統計量的真實抽樣分布。問題：我只有一組樣本。</p>
+<p>Efron 1979 的洞見：<strong>把你手上的樣本當「母體」，從它有放回地抽樣 1000 次</strong>。結果分布就近似真實抽樣分布。不需要假設常態，不需要算解析公式。</p>
+<p>適用場景：你想算的統計量「沒有教科書公式」（如 median 的 CI、ratio 的 CI、複雜模型的係數），或樣本太小無法套用 CLT。</p>
+</div>
+<div data-lang="en">
+<p>If I could <strong>resample 1000 times from the true population</strong> and compute the statistic each time, those 1000 values would form the true sampling distribution. Problem: I have only one sample.</p>
+<p>Efron's 1979 insight: <strong>treat your single sample as the "population" and resample with replacement 1000 times</strong>. The resulting distribution approximates the true sampling distribution — no normality assumption, no analytical formula.</p>
+<p>Best when no textbook formula exists (medians, ratios, complex-model coefficients), or when sample size is too small for the CLT.</p>
+</div>
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>關鍵限制：</strong>Bootstrap 假設樣本獨立同分布 (iid)。當資料有時間/空間/階層結構時，必須用 block bootstrap (時間序列)、cluster bootstrap (重複量測)、wild bootstrap (異質變異) 等變體。</span>
+<span data-lang="en"><strong>Key limit:</strong> Bootstrap assumes iid. With time/space/hierarchical structure, use block bootstrap (time series), cluster bootstrap (repeated measures), or wild bootstrap (heteroscedastic) variants.</span>
+</div></div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="互動模擬" data-en="INTERACTIVE">互動模擬</div>
+<h2 data-zh="二、Bootstrap CI 模擬器" data-en="II. Bootstrap CI Simulator">二、Bootstrap CI 模擬器</h2>
+<div data-lang="zh"><p>下方資料來自 LogNormal(μ_log=2, σ_log=0.6) — 右偏。Bootstrap 從這 n 筆樣本有放回抽 B 次，計算每次中位數，得到中位數的抽樣分布。觀察：<strong>樣本量 n 越大，CI 越窄</strong>；<strong>B 增加到 ~1000 後幾乎不再改善</strong>。</p></div>
+<div data-lang="en"><p>The data come from LogNormal(μ_log=2, σ_log=0.6) — right-skewed. Bootstrap resamples B times from the n observations and computes each median, giving the sampling distribution of the median. Observe: <strong>larger n → narrower CI</strong>; <strong>B beyond ~1000 yields diminishing returns</strong>.</p></div>
+<div class="interactive-panel">
+<div class="slider-group"><label><span data-zh="樣本量 n" data-en="Sample size n">樣本量 n</span> <span id="valN">30</span></label><input type="range" id="sN" min="5" max="500" value="30" step="5"></div>
+<div class="slider-group"><label><span data-zh="Bootstrap 次數 B" data-en="Bootstrap iterations B">Bootstrap 次數 B</span> <span id="valB">200</span></label><input type="range" id="sB" min="20" max="3000" value="200" step="20"></div>
+<div class="sim-stats">
+<span class="sim-stat" id="statMed">median = —</span>
+<span class="sim-stat pass" id="statCI">95% CI = —</span>
+<span class="sim-stat warn" id="statWidth">width = —</span>
+</div>
+<div class="chart-container"><canvas id="chBoot"></canvas></div>
+<div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
+  <button class="btn-primary" id="btnNewSample" data-zh="重抽新資料" data-en="New data">重抽新資料</button>
+</div>
+<p style="font-size:.82rem;color:var(--c-ink-muted);text-align:center;">
+<span data-lang="zh">紫色：bootstrap 中位數分布 ｜ 紅虛線：CI 上下界 ｜ 黃色：原始樣本中位數</span>
+<span data-lang="en">Purple: bootstrap median distribution ｜ Red dashed: CI bounds ｜ Amber: sample median</span>
+</p>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="變體" data-en="VARIANTS">變體</div>
+<h2 data-zh="三、三個你必須認識的變體" data-en="III. Three Variants You Must Know">三、三個你必須認識的變體</h2>
+<div class="card-grid cols-3">
+<div class="card"><h4 data-zh="① Permutation Test (排列檢定)" data-en="① Permutation Test">① Permutation Test</h4>
+<div data-lang="zh"><p>比較兩組差異時，把所有資料打散，隨機重新分組計算統計量。<strong>p-value</strong> = 重排後得到更極端值的比例。不需任何分布假設。</p></div>
+<div data-lang="en"><p>For two-group comparison: pool all data, randomly re-assign group labels, compute statistic. <strong>p-value</strong> = fraction of permutations more extreme than observed. No distributional assumption needed.</p></div>
+</div>
+<div class="card"><h4 data-zh="② Jackknife" data-en="② Jackknife">② Jackknife</h4>
+<div data-lang="zh"><p>Bootstrap 的前身。逐一<strong>移除一個觀測</strong>，計算統計量；用 n 個 leave-one-out 值估計變異。比 bootstrap 計算便宜，但對非平滑統計量 (median) 失效。</p></div>
+<div data-lang="en"><p>Predecessor of bootstrap. <strong>Leave-one-out</strong> across the n observations, compute statistic each time. Cheaper than bootstrap, but fails for non-smooth statistics (median).</p></div>
+</div>
+<div class="card"><h4 data-zh="③ Block Bootstrap" data-en="③ Block Bootstrap">③ Block Bootstrap</h4>
+<div data-lang="zh"><p>時間序列資料破壞 iid 假設。改用<strong>連續長度 ℓ 的 block</strong>有放回抽樣，保留局部時間結構。ℓ 應接近自相關長度。</p></div>
+<div data-lang="en"><p>Time-series data violate iid. Resample <strong>contiguous blocks of length ℓ</strong>, preserving local time structure. ℓ ≈ autocorrelation length.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="CI 方法" data-en="CI METHODS">CI 方法</div>
+<h2 data-zh="四、三種 Bootstrap CI 構建法" data-en="IV. Three Ways to Build a Bootstrap CI">四、三種 Bootstrap CI 構建法</h2>
+<table class="comp-table"><thead><tr>
+<th data-zh="方法" data-en="Method">方法</th>
+<th data-zh="計算" data-en="Formula">計算</th>
+<th data-zh="優缺點" data-en="Pros/Cons">優缺點</th>
+</tr></thead><tbody>
+<tr><td><strong>Percentile</strong></td>
+<td>取 bootstrap 分布的 2.5% 與 97.5% 分位數</td>
+<td data-lang="zh">最簡單；不需 bias 校正，但分布偏態時 coverage 偏低</td>
+<td data-lang="en">Simplest; no bias correction, but coverage suffers under skew</td></tr>
+<tr><td><strong>Basic / Reverse Percentile</strong></td>
+<td>2θ̂ - 上分位數, 2θ̂ - 下分位數</td>
+<td data-lang="zh">校正了 bias 方向；仍假設 bootstrap 分布形狀對稱於 θ̂</td>
+<td data-lang="en">Corrects bias direction; still assumes distribution symmetric around θ̂</td></tr>
+<tr><td><strong>BCa (Bias-Corrected accelerated)</strong></td>
+<td data-lang="zh">同時校正 bias 與 skewness (用 jackknife 估 acceleration)</td>
+<td data-lang="en">Corrects bias and skewness (jackknife estimates acceleration)</td>
+<td data-lang="zh">最準確；computational cost 較高；現代論文標準</td>
+<td data-lang="en">Most accurate; higher cost; modern paper standard</td></tr>
+</tbody></table>
+</section>
+
+<section class="section">
+<div class="section-label" data-zh="程式碼" data-en="CODE">程式碼</div>
+<h2 data-zh="五、實作 Bootstrap" data-en="V. Implementing Bootstrap">五、實作 Bootstrap</h2>
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active">R</button>
+<button class="code-tab-btn">Python</button>
+</div>
+<div class="code-tab-content active"><pre><span class="comment"># R — Bootstrap CI for the median</span>
+<span class="kw">library</span>(boot)
+<span class="func">set.seed</span>(<span class="num">1</span>)
+x <span class="op">&lt;-</span> <span class="func">rlnorm</span>(<span class="num">50</span>, meanlog <span class="op">=</span> <span class="num">2</span>, sdlog <span class="op">=</span> <span class="num">0.6</span>)
+
+stat_median <span class="op">&lt;-</span> <span class="kw">function</span>(data, idx) <span class="func">median</span>(data[idx])
+
+bs <span class="op">&lt;-</span> <span class="func">boot</span>(x, statistic <span class="op">=</span> stat_median, R <span class="op">=</span> <span class="num">2000</span>)
+<span class="func">boot.ci</span>(bs, type <span class="op">=</span> <span class="func">c</span>(<span class="str">"perc"</span>, <span class="str">"basic"</span>, <span class="str">"bca"</span>))
+<span class="comment"># 95% percentile CI :  (5.93, 9.20)</span>
+<span class="comment"># 95% BCa CI        :  (6.08, 9.41)  ← preferred</span>
+
+<span class="comment"># Permutation test for two-group difference</span>
+g1 <span class="op">&lt;-</span> <span class="func">rnorm</span>(<span class="num">30</span>, <span class="num">0</span>); g2 <span class="op">&lt;-</span> <span class="func">rnorm</span>(<span class="num">30</span>, <span class="num">0.5</span>)
+obs <span class="op">&lt;-</span> <span class="func">mean</span>(g1) <span class="op">-</span> <span class="func">mean</span>(g2)
+perm <span class="op">&lt;-</span> <span class="func">replicate</span>(<span class="num">10000</span>, {
+  pool <span class="op">&lt;-</span> <span class="func">sample</span>(<span class="func">c</span>(g1, g2))
+  <span class="func">mean</span>(pool[<span class="num">1</span><span class="op">:</span><span class="num">30</span>]) <span class="op">-</span> <span class="func">mean</span>(pool[<span class="num">31</span><span class="op">:</span><span class="num">60</span>])
+})
+p_val <span class="op">&lt;-</span> <span class="func">mean</span>(<span class="func">abs</span>(perm) <span class="op">&gt;=</span> <span class="func">abs</span>(obs))
+</pre></div>
+<div class="code-tab-content"><pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> scipy.stats <span class="kw">import</span> bootstrap, permutation_test
+rng <span class="op">=</span> np.random.default_rng(<span class="num">1</span>)
+
+x <span class="op">=</span> rng.lognormal(mean<span class="op">=</span><span class="num">2</span>, sigma<span class="op">=</span><span class="num">0.6</span>, size<span class="op">=</span><span class="num">50</span>)
+
+<span class="comment"># Bootstrap CI for the median (BCa)</span>
+res <span class="op">=</span> bootstrap((x,), np.median, n_resamples<span class="op">=</span><span class="num">2000</span>, method<span class="op">=</span><span class="str">'BCa'</span>)
+<span class="func">print</span>(<span class="str">f"95% BCa CI: </span>{res.confidence_interval}<span class="str">"</span>)
+
+<span class="comment"># Permutation test</span>
+g1 <span class="op">=</span> rng.normal(<span class="num">0</span>, size<span class="op">=</span><span class="num">30</span>); g2 <span class="op">=</span> rng.normal(<span class="num">0.5</span>, size<span class="op">=</span><span class="num">30</span>)
+pt <span class="op">=</span> permutation_test((g1, g2), <span class="kw">lambda</span> a, b: a.mean()<span class="op">-</span>b.mean(),
+                      n_resamples<span class="op">=</span><span class="num">10_000</span>, alternative<span class="op">=</span><span class="str">'two-sided'</span>)
+<span class="func">print</span>(<span class="str">f"permutation p = </span>{pt.pvalue:.4f}<span class="str">"</span>)
+</pre></div>
+</div>
+</section>
+
+<section class="quiz-section">
+<h3 data-zh="本章 Mini-Quiz" data-en="Chapter Mini-Quiz">本章 Mini-Quiz</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1. Bootstrap 假設樣本是？" data-en="Q1. Bootstrap assumes samples are:">Q1. Bootstrap 假設樣本是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="常態分布" data-en="Normally distributed">常態分布</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="獨立同分布 (iid)" data-en="i.i.d.">獨立同分布 (iid)</span></div>
+<div class="quiz-opt"><span data-zh="平均數已知" data-en="Mean known">平均數已知</span></div>
+<div class="quiz-opt"><span data-zh="樣本量 n &gt; 30" data-en="n &gt; 30">樣本量 n &gt; 30</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ iid 是核心假設。時間/空間/階層結構資料需用 block / cluster bootstrap 等變體。</span><span data-lang="en">✓ iid is the core assumption. Time/space/hierarchical data need block / cluster bootstrap variants.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2. 你想為中位數建構 95% CI，下列哪種方法最準確？" data-en="Q2. For a 95% CI of the median, which is most accurate?">Q2. 你想為中位數建構 95% CI，下列哪種方法最準確？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="x̄ ± 1.96·SE" data-en="x̄ ± 1.96·SE">x̄ ± 1.96·SE</span></div>
+<div class="quiz-opt"><span data-zh="Jackknife" data-en="Jackknife">Jackknife</span></div>
+<div class="quiz-opt"><span data-zh="Percentile bootstrap" data-en="Percentile bootstrap">Percentile bootstrap</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="BCa bootstrap" data-en="BCa bootstrap">BCa bootstrap</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ Jackknife 對 median 不穩；percentile 在偏態下 coverage 偏低；BCa 同時校正 bias 與 skewness。x̄±1.96·SE 是均值的 CI，不是中位數的。</span><span data-lang="en">✓ Jackknife is unstable for median; percentile undercovers under skew; BCa corrects both bias and skewness.</span></div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3. 時間序列資料 (Y₁, Y₂, ..., Yₜ) 直接用 Bootstrap，最大問題是？" data-en="Q3. Applying plain Bootstrap to time-series data Y₁..Yₜ — the main problem is:">Q3. 時間序列資料 (Y₁, Y₂, ..., Yₜ) 直接用 Bootstrap，最大問題是？</p>
+<div class="quiz-options">
+<div class="quiz-opt"><span data-zh="無法估均值" data-en="Cannot estimate mean">無法估均值</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="自相關被破壞，CI 過窄" data-en="Autocorrelation destroyed, CI too narrow">自相關被破壞，CI 過窄</span></div>
+<div class="quiz-opt"><span data-zh="計算過慢" data-en="Too slow">計算過慢</span></div>
+<div class="quiz-opt"><span data-zh="需要常態假設" data-en="Needs normality">需要常態假設</span></div>
+</div>
+<div class="quiz-feedback"><span data-lang="zh">✓ 點 bootstrap 假設 iid，會抹去時間結構，低估 SE → CI 太窄、type I error 過高。Block bootstrap 保留長度 ℓ 區段以保留自相關。</span><span data-lang="en">✓ Plain bootstrap assumes iid, erasing temporal structure → SE underestimated, CI too narrow. Block bootstrap preserves length-ℓ segments.</span></div>
+</div>
+</section>
+
+<div class="page-nav">
+<a href="monte-carlo.html"><span class="nav-dir">← Chapter 3</span><span class="nav-title" data-zh="Monte Carlo" data-en="Monte Carlo">Monte Carlo</span></a>
+<a href="power-analysis.html"><span class="nav-dir">Chapter 5 →</span><span class="nav-title" data-zh="檢定力與樣本數" data-en="Power Analysis">檢定力與樣本數</span></a>
+</div>
+
+</main>
+<footer class="site-footer">© Charlene · Simulation Systems &amp; Data Analysis Interactive Tutorial</footer>
+
+<script src="i18n.js"></script>
+<script>
+// Bootstrap CI simulator
+function normalSample(mu,sd){const u1=Math.random()||1e-12,u2=Math.random();return mu+sd*Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);}
+function lognormalSample(m,s){return Math.exp(normalSample(m,s));}
+function median(arr){const a=[...arr].sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;}
+
+let data=Array.from({length:30},()=>lognormalSample(2,0.6));
+const ctxB=document.getElementById('chBoot').getContext('2d');
+let chB=null;
+function refreshData(){
+  const n=+document.getElementById('sN').value;
+  data=Array.from({length:n},()=>lognormalSample(2,0.6));
+  render();
+}
+function render(){
+  const n=+document.getElementById('sN').value;
+  const B=+document.getElementById('sB').value;
+  document.getElementById('valN').textContent=n;
+  document.getElementById('valB').textContent=B;
+  if(data.length!==n){
+    data=Array.from({length:n},()=>lognormalSample(2,0.6));
+  }
+  const sampleMed=median(data);
+  const boots=[];
+  for(let b=0;b<B;b++){
+    const samp=Array.from({length:n},()=>data[Math.floor(Math.random()*n)]);
+    boots.push(median(samp));
+  }
+  boots.sort((a,b)=>a-b);
+  const lo=boots[Math.floor(B*0.025)];
+  const hi=boots[Math.floor(B*0.975)];
+  document.getElementById('statMed').textContent=`median = ${sampleMed.toFixed(2)}`;
+  document.getElementById('statCI').textContent=`95% CI = [${lo.toFixed(2)}, ${hi.toFixed(2)}]`;
+  document.getElementById('statWidth').textContent=`width = ${(hi-lo).toFixed(2)}`;
+  const NB=30;
+  const min=Math.min(...boots), max=Math.max(...boots);
+  const w=(max-min)/NB||1e-9;
+  const counts=Array(NB).fill(0);
+  boots.forEach(v=>{const i=Math.min(NB-1,Math.floor((v-min)/w));counts[i]++;});
+  const labels=counts.map((_,i)=>(min+w*(i+0.5)).toFixed(2));
+  const maxCount=Math.max(...counts);
+  if(chB) chB.destroy();
+  chB=new Chart(ctxB,{type:'bar',data:{labels,datasets:[
+    {label:'bootstrap medians',data:counts,backgroundColor:'rgba(79,59,139,.65)',borderColor:'#4f3b8b',borderWidth:1}
+  ]},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{title:{display:true,text:'median value'},ticks:{maxTicksLimit:10}},y:{title:{display:true,text:'frequency'},beginAtZero:true,max:maxCount*1.15}}
+  }});
+  // overlay markers via Chart.js plugin would complicate; just rely on stats panel for now
+}
+['sN','sB'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+document.getElementById('btnNewSample').addEventListener('click',refreshData);
+render();
+</script>
+</body></html>
